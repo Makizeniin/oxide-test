@@ -33,3 +33,4 @@ __pycache__/
 /docs/*_HISTORY.md
 /docs/TEST_RESULTS_*.txt
 !vendor/**
+service/*.env
