@@ -1,0 +1,290 @@
+{
+  "log": {
+    "price": 10,
+    "amount": 500
+  },
+  "stone": {
+    "price": 10,
+    "amount": 500
+  },
+  "metal.fragment": {
+    "price": 10,
+    "amount": 150
+  },
+  "sulfur": {
+    "price": 10,
+    "amount": 100
+  },
+  "cloth": {
+    "price": 10,
+    "amount": 50
+  },
+  "leather": {
+    "price": 10,
+    "amount": 40
+  },
+  "bone": {
+    "price": 10,
+    "amount": 70
+  },
+  "scrap": {
+    "price": 10,
+    "amount": 50
+  },
+  "fat.animal": {
+    "price": 10,
+    "amount": 40
+  },
+  "hq.metal": {
+    "price": 10,
+    "amount": 5
+  },
+  "raw.meat": {
+    "price": 10,
+    "amount": 30
+  },
+  "water.bottle": {
+    "price": 10,
+    "amount": 30
+  },
+  "campfire": {
+    "price": 2,
+    "amount": 1
+  },
+  "storage.box": {
+    "price": 2,
+    "amount": 1
+  },
+  "furnace": {
+    "price": 4,
+    "amount": 1
+  },
+  "anvil": {
+    "price": 4,
+    "amount": 1
+  },
+  "sleeping.bag": {
+    "price": 3,
+    "amount": 1
+  },
+  "wooden.door": {
+    "price": 2,
+    "amount": 1
+  },
+  "cupboard.tool": {
+    "price": 5,
+    "amount": 1
+  },
+  "ceiling.light": {
+    "price": 2,
+    "amount": 1
+  },
+  "door.metal": {
+    "price": 3,
+    "amount": 1
+  },
+  "door.armored": {
+    "price": 5,
+    "amount": 1
+  },
+  "workbench": {
+    "price": 12,
+    "amount": 1
+  },
+  "cauldron": {
+    "price": 2,
+    "amount": 1
+  },
+  "vending.machine": {
+    "price": 2,
+    "amount": 1
+  },
+  "mining.quarry": {
+    "price": 2,
+    "amount": 1
+  },
+  "storage.box.large": {
+    "price": 2,
+    "amount": 1
+  },
+  "high.wooden.wall": {
+    "price": 5,
+    "amount": 1
+  },
+  "high.wooden.gates": {
+    "price": 7,
+    "amount": 1
+  },
+  "keylock": {
+    "price": 1,
+    "amount": 1
+  },
+  "codelock": {
+    "price": 2,
+    "amount": 1
+  },
+  "window.wood": {
+    "price": 2,
+    "amount": 1
+  },
+  "axe": {
+    "price": 3,
+    "amount": 1
+  },
+  "stone.hatchet": {
+    "price": 1,
+    "amount": 1
+  },
+  "pickaxe": {
+    "price": 3,
+    "amount": 1
+  },
+  "torch": {
+    "price": 1,
+    "amount": 1
+  },
+  "building.hammer": {
+    "price": 2,
+    "amount": 1
+  },
+  "wooden.spear": {
+    "price": 2,
+    "amount": 1
+  },
+  "iron.spear": {
+    "price": 3,
+    "amount": 1
+  },
+  "bone.club": {
+    "price": 1,
+    "amount": 1
+  },
+  "wooden.bow": {
+    "price": 3,
+    "amount": 1
+  },
+  "assault.rifle": {
+    "price": 10,
+    "amount": 1
+  },
+  "revolver": {
+    "price": 5,
+    "amount": 1
+  },
+  "shotgun": {
+    "price": 8,
+    "amount": 1
+  },
+  "hunting.rifle": {
+    "price": 12,
+    "amount": 1
+  },
+  "rocket.launcher": {
+    "price": 15,
+    "amount": 1
+  },
+  "explosive.charge": {
+    "price": 30,
+    "amount": 1
+  },
+  "arrow": {
+    "price": 2,
+    "amount": 10
+  },
+  "556.bullet": {
+    "price": 2,
+    "amount": 10
+  },
+  "44.bullet": {
+    "price": 4,
+    "amount": 10
+  },
+  "shell": {
+    "price": 5,
+    "amount": 10
+  },
+  "rocket": {
+    "price": 15,
+    "amount": 1
+  },
+  "wooden.helmet": {
+    "price": 2,
+    "amount": 1
+  },
+  "bone.helmet": {
+    "price": 3,
+    "amount": 1
+  },
+  "leather.helmet": {
+    "price": 4,
+    "amount": 1
+  },
+  "metal.helmet": {
+    "price": 5,
+    "amount": 1
+  },
+  "bone.chestplate": {
+    "price": 8,
+    "amount": 1
+  },
+  "wooden.leggings": {
+    "price": 4,
+    "amount": 1
+  },
+  "bone.leggings": {
+    "price": 5,
+    "amount": 1
+  },
+  "leather.leggings": {
+    "price": 8,
+    "amount": 1
+  },
+  "metal.leggings": {
+    "price": 6,
+    "amount": 1
+  },
+  "wooden.sandals": {
+    "price": 3,
+    "amount": 1
+  },
+  "leather.boots": {
+    "price": 6,
+    "amount": 1
+  },
+  "metal.boots": {
+    "price": 5,
+    "amount": 1
+  },
+  "christmas.lights": {
+    "price": 5,
+    "amount": 1
+  },
+  "fireworks": {
+    "price": 5,
+    "amount": 1
+  },
+  "buggy": {
+    "price": 5,
+    "amount": 1
+  },
+  "copter": {
+    "price": 5,
+    "amount": 1
+  },
+  "scarecrow": {
+    "price": 5,
+    "amount": 1
+  },
+  "medkit": {
+    "price": 5,
+    "amount": 1
+  },
+  "christmas.tree": {
+    "price": 5,
+    "amount": 1
+  },
+  "snow.machine": {
+    "price": 5,
+    "amount": 1
+  }
+}

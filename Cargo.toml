@@ -1,0 +1,18 @@
+[workspace]
+resolver = "2"
+members = ["rust_core", "rust_access", "rust_state"]
+[profile.release]
+lto = "thin"
+codegen-units = 8
+
+# Lower-cost offline build profile; executable remains statically linked.
+[profile.fast-release]
+inherits = "release"
+opt-level = 0
+lto = false
+codegen-units = 32
+strip = "debuginfo"
+[profile.fast-release.package.revoked-state]
+opt-level = 1
+[profile.fast-release.package.revoked-core]
+opt-level = 1
