@@ -1,0 +1,8 @@
+DEATHSYNC / STABILITY_RATE hotfix
+- PlayerDeathHandler dead SyncVar follows Python serializer, including initial spawn.
+- Health is clamped to zero; death state and RPC are broadcast to initialized clients.
+- Preserve hitbox ID in CmdVerifyShot/CmdVerifyHit; head ID 2; send correct hitmarker.
+- Existing game distance, visibility, cooldown and inventory validation preserved.
+- Existing animal-motion configuration unchanged; log stdout and stderr to server.log.
+- Regression tests passed: 7; Linux x64 static PIE build passed.
+- Not full Python combat parity: no port of its full lag-compensated ray history; real client ragdoll/hit registration and mass disconnects not verified.

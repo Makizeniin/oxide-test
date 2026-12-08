@@ -1,0 +1,6 @@
+test result: ok. 153 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.55s
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+warning: `revoked-state` (bin "game_server_test") generated 3 warnings (run `cargo fix --bin "game_server_test" -p revoked-state` to apply 2 suggestions)
+    Finished `fast-release` profile [unoptimized] target(s) in 8.03s
+/tmp/rvfinal/REVOKED_8877_SMOOTH_AC_PATCH/game_server_test: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), static-pie linked, for GNU/Linux 3.2.0, BuildID[sha1]=0cc5d265af52d39cf27592d60b4ba923b2f8727c, stripped
+Local startup: OK; animal_motion=true even with old motion flag 0; animals=121

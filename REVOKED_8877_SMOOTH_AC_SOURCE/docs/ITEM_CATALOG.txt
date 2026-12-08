@@ -1,0 +1,102 @@
+  0 log                                 Resource
+  1 plank                               Resource
+  2 stick                               Resource
+  3 coal                                Resource
+  4 stone                               Resource
+  5 metal.ore                           Resource
+  6 metal.fragment                      Resource
+  7 sulfur.ore                          Resource
+  8 sulfur                              Resource
+  9 gun.powder                          Resource
+ 10 cloth                               Resource
+ 11 leather                             Resource
+ 12 bone                                Resource
+ 13 scrap                               Resource
+ 14 fat.animal                          Resource
+ 15 fuel.bottle                         Resource
+ 16 tarp                                Resource
+ 17 hq.metal.ore                        Resource
+ 18 hq.metal                            Resource
+ 19 raw.meat                            Consumable
+ 20 cooked.meat                         Consumable
+ 21 rotten.meat                         Consumable
+ 22 water.bottle                        Consumable
+ 23 blueberries                         Consumable
+ 24 pumpkin                             Consumable
+ 25 candy.cane                          Consumable
+ 26 halloween.candy                     Consumable
+ 27 campfire                            Interactable
+ 28 storage.box                         Interactable
+ 29 furnace                             Interactable
+ 30 anvil                               Interactable
+ 31 sleeping.bag                        Interactable
+ 32 wooden.door                         Interactable
+ 33 cupboard.tool                       Interactable
+ 34 ceiling.light                       Interactable
+ 35 door.metal                          Interactable
+ 36 door.armored                        Interactable
+ 37 workbench                           Interactable
+ 38 candles                             Interactable
+ 39 turret                              Interactable
+ 40 guntrap                             Interactable
+ 41 cauldron                            Interactable
+ 42 vending.machine                     Interactable
+ 43 mining.quarry                       Interactable
+ 44 storage.box.large                   Interactable
+ 45 high.wooden.wall                    Construction
+ 46 high.wooden.gates                   Construction
+ 47 keylock                             Construction
+ 48 codelock                            Construction
+ 49 window.wood                         Construction
+ 50 axe                                 Tool
+ 51 stone.hatchet                       Tool
+ 52 pickaxe                             Tool
+ 53 torch                               Tool
+ 54 building.hammer                     Tool
+ 55 wooden.spear                        Weapon
+ 56 iron.spear                          Weapon
+ 57 bone.club                           Weapon
+ 58 wooden.bow                          Weapon
+ 59 assault.rifle                       Weapon
+ 60 revolver                            Weapon
+ 61 shotgun                             Weapon
+ 62 hunting.rifle                       Weapon
+ 63 rocket.launcher                     Weapon
+ 64 explosive.charge                    Weapon
+ 65 arrow                               Ammunition
+ 66 556.bullet                          Ammunition
+ 67 44.bullet                           Ammunition
+ 68 shell                               Ammunition
+ 69 rocket                              Ammunition
+ 70 wooden.helmet                       Head Equipment
+ 71 bone.helmet                         Head Equipment
+ 72 leather.helmet                      Head Equipment
+ 73 santa.hat                           Head Equipment
+ 74 pumpkin.head                        Head Equipment
+ 75 metal.helmet                        Head Equipment
+ 76 witch.hat                           Head Equipment
+ 77 elf.hat                             Head Equipment
+ 78 wood.chestplate                     Torso Equipment
+ 79 bone.chestplate                     Torso Equipment
+ 80 leather.chestplate                  Torso Equipment
+ 81 metal.chestplate                    Torso Equipment
+ 82 wooden.leggings                     Legs Equipment
+ 83 bone.leggings                       Legs Equipment
+ 84 leather.leggings                    Legs Equipment
+ 85 metal.leggings                      Legs Equipment
+ 86 wooden.sandals                      Feet Equipment
+ 87 leather.boots                       Feet Equipment
+ 88 metal.boots                         Feet Equipment
+ 89 building.plan                       Other
+ 90 snowman                             Other
+ 91 christmas.lights                    Other
+ 92 fireworks                           Other
+ 93 buggy                               Other
+ 94 copter                              Other
+ 95 scarecrow                           Other
+ 96 bandage                             Other
+ 97 medkit                              Other
+ 98 christmas.tree                      Other
+ 99 hazmat                              Other
+100 antiradpills                        Other
+101 snow.machine                        Other

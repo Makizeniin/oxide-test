@@ -1,0 +1,3 @@
+PASS: 80 simultaneous TCP connections, 1600 verified ping/pong responses in 0.052s
+PASS: invalid frame closes only offending local connection; all 79 others still answer
+PASS: clean runtime shutdown

@@ -1,0 +1,7 @@
+Debug: cargo test --workspace --locked --offline --lib --tests -j 5: 46 passed, 0 failed.
+Python: python3 -m unittest discover -s bot -p test_*.py: 6 passed.
+Actual bind on 0.0.0.0:7798; connection via container non-loopback interface PASS.
+External opt-in guard PASS.
+Loopback and wildcard integration tests each perform 100 TCP ping/pong exchanges.
+Research test: prerequisite, insufficient scrap, duplicate rejection, cost, save/restore, RPC encoding.
+No production DB, real PlayFab, Unity client or VPS connectivity tested. Release build not verified for Stage10.

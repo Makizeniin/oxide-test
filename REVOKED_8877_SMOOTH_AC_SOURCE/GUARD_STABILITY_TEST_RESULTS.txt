@@ -1,0 +1,13 @@
+test result: ok. 136 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.33s
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test building::deployable_tests::destroys_box_and_preserves_loot ... ok
+test building::deployable_tests::decay_destroys_multiple_types_but_not_grounded ... ok
+test building::deployable_tests::remaining_floor_preserves_box ... ok
+test gameplay::movement_evidence_tests::high_jump_detected_from_positions ... ok
+test gameplay::movement_evidence_tests::hover_and_long_fall_distinguished ... ok
+test gameplay::movement_evidence_tests::normal_jump_and_fall_are_accepted ... ok
+test gameplay::movement_evidence_tests::slow_unsupported_ascent ... ok
+test native_collision::tests::actual_wall_blocks_both_directions_and_unknown_is_not_a_wall ... ok
+test native_collision::tests::closed_box_bidirectional_and_no_false_landing ... ok
+test native_collision::tests::loads_export ... ok
+test native_collision::tests::thin_wall_incremental_and_walk_around ... ok

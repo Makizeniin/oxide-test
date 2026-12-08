@@ -1,0 +1,9 @@
+REVOKED NETSTABLE — changes over DEATHSYNC
+- Batch latest look-angle and movement updates; retain reliable message order.
+- Optional backlog 2 batches / 64 KiB, reliable per-connection hard byte budget 4 MiB and 512 batches. A stalled reliable queue closes only that connection.
+- Per-peer replica scan interval 0.2 s, staggered initial scan; spawn budget 16 (8 above 40 peers). Player-list and cupboard HUD refresh cadence 0.5 s. Geometry, view radius and game mechanics unchanged.
+- Repeated world mutation snapshots mark dirty; periodic capture every 5 seconds, normal shutdown flushes final snapshot. Disk writes remain outside the gameplay mutex. A forced crash can lose up to roughly one autosave interval of recent changes; not a transactional guarantee.
+- Ignore malformed independent transport-control messages after admission; framing and authentication remain enforced. Accept interruptions and per-connection thread-start failures no longer stop the listener.
+- NET health logs every 15 s: maximum tick and lock wait, queue counts/bytes, skipped optional batches. Slow snapshots and dispatches are logged. Restart=always (manual stop remains supported).
+- Existing animal-motion env setting preserved, no change to gameplay logic/rates/locks/death sync. No real-client verification.
+- Built Linux x64 static PIE. Four queue tests and loopback pre-login TCP smoke passed; 80 local connections, 1600 ping/pong replies, 79 still responding after one invalid frame, clean shutdown. Not a benchmark of authenticated gameplay.

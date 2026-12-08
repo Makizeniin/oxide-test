@@ -1,0 +1,122 @@
+WEBAPP — current command audit, 104 original names (aliases counted).
+PARTIAL: handler exists, exact Python behavior/client verification not guaranteed.
+ABSENT: useful command not yet implemented.
+REMOVED: previous command intentionally disabled.
+OMITTED: deliberately not ported (debug/protocol toggles or redundant game shortcuts).
+76 partial, 5 absent, 4 removed, 19 omitted. Extras /botarmor and /botitem disabled.
+
+PARTIAL  /acnormal
+OMITTED  /actest
+PARTIAL  /addspawn
+PARTIAL  /admin
+PARTIAL  /ammo
+PARTIAL  /animal
+PARTIAL  /ban
+PARTIAL  /banlist
+OMITTED  /boom
+PARTIAL  /box
+PARTIAL  /bringall
+PARTIAL  /build
+PARTIAL  /clear
+PARTIAL  /coins
+PARTIAL  /col
+PARTIAL  /cols
+PARTIAL  /crates
+PARTIAL  /createpos
+PARTIAL  /day
+PARTIAL  /delcol
+PARTIAL  /delcycler
+PARTIAL  /delpos
+PARTIAL  /delspawn
+PARTIAL  /delzone
+ABSENT   /devach
+ABSENT   /donate
+PARTIAL  /fly
+OMITTED  /furnacebit
+PARTIAL  /give
+PARTIAL  /givecoins
+PARTIAL  /god
+OMITTED  /godaka
+OMITTED  /godaxe
+OMITTED  /godbow
+PARTIAL  /heal
+PARTIAL  /healall
+PARTIAL  /help
+PARTIAL  /hide
+PARTIAL  /hp
+PARTIAL  /invis
+PARTIAL  /item
+PARTIAL  /items
+PARTIAL  /kick
+ABSENT   /kill
+PARTIAL  /kitpvp
+PARTIAL  /list
+REMOVED  /listcomp
+REMOVED  /listtest
+OMITTED  /lockinvert
+PARTIAL  /map
+PARTIAL  /media
+OMITTED  /mlrs
+PARTIAL  /moderator
+PARTIAL  /mute
+PARTIAL  /name
+PARTIAL  /night
+PARTIAL  /noclip
+OMITTED  /nuke
+PARTIAL  /piece
+PARTIAL  /place
+PARTIAL  /pos
+PARTIAL  /prefabs
+PARTIAL  /put
+OMITTED  /quarrybit
+PARTIAL  /recycler
+OMITTED  /recyclerbit
+REMOVED  /removebot
+PARTIAL  /repair
+PARTIAL  /respawn
+PARTIAL  /save
+OMITTED  /seatstate
+OMITTED  /skincomp
+OMITTED  /skininit
+PARTIAL  /skins
+OMITTED  /skinscan
+PARTIAL  /spawn
+REMOVED  /spawnbot
+PARTIAL  /spawns
+PARTIAL  /speed
+PARTIAL  /take
+PARTIAL  /team
+OMITTED  /teamfmt
+PARTIAL  /teamsync
+PARTIAL  /time
+PARTIAL  /tp
+PARTIAL  /tphere
+PARTIAL  /tpspawn
+OMITTED  /troll
+ABSENT   /turret
+PARTIAL  /unban
+PARTIAL  /unmute
+PARTIAL  /upgrade
+PARTIAL  /vanish
+OMITTED  /vtest
+PARTIAL  /wall
+ABSENT   /wipe
+PARTIAL  /zone
+PARTIAL  /zones
+PARTIAL  /команда
+PARTIAL  /команды
+OMITTED  /млрс
+PARTIAL  /переработчик
+PARTIAL  /поставить
+PARTIAL  /тима
+
+Remaining useful commands: /devach (separate DEV anti-cheat testing mode); /donate (real per-account craft entitlements); /kill (full player death/loot lifecycle); /turret (functional turret configuration); /wipe (complete safe reset with backup). No placeholder success responses added.
+
+New: /map <0-127> <piece|auto> persists validated overrides of client building-plan indices; default indices unchanged. DEV only. /createpos [1|2] and /delpos: use the first existing source crate template of the requested type (not per-zone custom loot), only within existing town/gas/radtown zones; remove within 8 m; saves stable point indices with tombstones in world_extra. Source layout must remain unchanged. New additions limited to 256; duplicate positions within 1 m rejected. /delpos deliberately deletes the selected natural crate and its loot. /spawnbot /removebot /botarmor /botitem denied and absent from help; internal dormant test-bot structures retained.
+
+Other incomplete features: movement/animations of animals, full vehicle physics, full hitboxes and lag compensation, projectiles, deployable parity, complete loot/death, Prime, chair prefabs, shop/entitlements, manual non-safe zones, full anti-cheat, all multi-server/8-core performance work, actual Unity integration. See RPC_COVERAGE.txt.
+WEBAPP: /col /wall /cols /delcol use validated persistent manual collider geometry for player movement. The original Python commands used projectile collisions; that portion is not ported. All four are DEV-only. No new client RPCs.
+
+CONTROL2026: owner-only immediate world wipe is implemented in WebApp, not as /wipe chat command. Rate up to 10000 and allowlist capacity 80. No additional game RPCs or DEV chat commands.
+
+GAMEPLAY: /dev and /devs implemented as local owner-only DEV grant/revoke/list. Grants persist in separate dev_grants.json and do not modify PlayFab or pass authorization.

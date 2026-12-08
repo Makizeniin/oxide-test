@@ -1,0 +1,58 @@
+RECOVERY INTERACTION: 45/48 unique incoming identifiers have an action (including partial implementations); 1 additional identifier is explicitly filtered per SOLO default; 2 absent.
+This is not full 1:1 gameplay. Protocol coverage is not proof of Unity compatibility.
+PARTIAL   2 46153 Oxide.CCDrivenController$$CmdFixedMove
+PARTIAL   4  1021 Oxide.PlayerManager$$CmdSetLookAngle
+ABSENT    4  3072 Oxide.PlayerManager$$Suicide / Oxide.PlayerManager$$CmdSuicide
+PARTIAL   4 17347 Oxide.PlayerManager$$CmdSendCommand
+PARTIAL 4 18544 Oxide.PlayerManager$$Respawn / Oxide.PlayerManager$$CmdRespawn — new player netId; inventory retained pending backpack migration
+PARTIAL 4 19256 Oxide.PlayerManager$$ExitVehicle / Oxide.PlayerManager$$CmdExitVehicle — vehicle mount/exit; partial driving support
+PARTIAL 4 20897 Oxide.PlayerManager$$Respawn_13423328 / Oxide.PlayerManager$$CmdRespawnAt — owner-checked placed sleeping bag; fallback to normal spawn
+PARTIAL   4 22000 Oxide.PlayerManager$$CmdPlayerReady
+PARTIAL   4 33767 Oxide.PlayerManager$$CmdSay
+PARTIAL 4 42609 Oxide.PlayerManager$$CmdSendInfo — bounded metadata-only diagnostics
+PARTIAL 4 56962 Oxide.PlayerManager$$DismountSeat / Oxide.PlayerManager$$CmdDismountSeat — vehicle mount/exit; partial driving support
+PARTIAL 5 59084 Oxide.PlayerVitals$$CmdOnLanded — accepted position based landing heuristic, not original damage model
+PARTIAL   6  4694 Oxide.PlayerInventory$$CmdDragItem
+PARTIAL   6 13928 Oxide.PlayerInventory$$CmdSplitItem
+PARTIAL   6 48155 Oxide.PlayerInventory$$CmdConsumeItem
+PARTIAL   6 60668 Oxide.PlayerInventory$$CmdDropItem
+PARTIAL   6 62753 Oxide.PlayerInventory$$CmdEquipItem
+PARTIAL   7 23221 Oxide.PlayerCrafter$$CmdCraftItem
+PARTIAL   7 52510 Oxide.PlayerCrafter$$CmdCancelCraftingItem
+PARTIAL   8  7343 Oxide.PlayerLoot$$CmdStopLooting
+PARTIAL   9  5198 Oxide.PlayerInteraction$$CmdHammerHit
+PARTIAL   9  8647 Oxide.PlayerInteraction$$CmdTryRepair
+PARTIAL   9  9307 Oxide.PlayerInteraction$$CmdSwitchRecycler
+PARTIAL 9 19406 Oxide.PlayerInteraction$$CmdRemoveShopOrder — remove virtual resource order; owner only
+PARTIAL   9 21735 Oxide.PlayerInteraction$$CmdInteractComponent
+PARTIAL   9 26607 Oxide.PlayerInteraction$$CmdKeylock
+PARTIAL   9 41969 Oxide.PlayerInteraction$$CmdInteract
+PARTIAL   9 42442 Oxide.PlayerInteraction$$CmdToolHit
+PARTIAL 9 42842 Oxide.PlayerInteraction$$CmdAddShopOrder — virtual resource order; owner only
+PARTIAL 9 42845 Oxide.PlayerInteraction$$CmdTryClearCupboard — clear cupboard authorization; privilege HUD added, decay incomplete
+PARTIAL 9 44580 Oxide.PlayerInteraction$$CmdBuyShopItem — atomic virtual resource barter; UI schema unverified
+PARTIAL   9 45811 Oxide.PlayerInteraction$$CmdEnterLockCode
+PARTIAL   9 63394 Oxide.PlayerInteraction$$CmdSwitchFire
+PARTIAL 12 17325 PlayerWeapon$$CmdFireAnim — visual animation only
+ABSENT   12 26688 PlayerWeapon$$CmdTryLaunch
+PARTIAL 12 41530 PlayerWeapon$$CmdTryReload — game inventory refill, research required
+PARTIAL 12 45826 PlayerWeapon$$CmdVerifyHit — resource gathering and basic virtual player hits
+PARTIAL  12 48268 PlayerWeapon$$CmdSetAim
+FILTERED 12 48565 PlayerWeapon$$CmdHitFx — SOLO default blocks arbitrary client effects
+PARTIAL  12 61509 PlayerWeapon$$CmdVerifyShot — basic virtual PvP; no full hitbox or lag compensation
+PARTIAL  13   609 PlayerBlueprints$$CmdResearch
+PARTIAL  13 25815 PlayerBlueprints$$CmdBlueprintsRequest
+PARTIAL 15 38725 Oxide.PlayerPurchases$$CmdBuyItem — server-configured virtual coin catalog, default empty
+PARTIAL  17  3101 Oxide.PlayerTeam$$CmdCreateTeam
+PARTIAL  17  7324 Oxide.PlayerTeam$$CmdInvitationAction
+PARTIAL  17 27338 Oxide.PlayerTeam$$CmdInvitePlayer
+PARTIAL  17 33004 Oxide.PlayerTeam$$CmdLeaveTeam
+PARTIAL  17 35232 Oxide.PlayerTeam$$CmdKickTeamPlayer
+
+Outside manifest count: PlayerBuilder component 10 long placement payload and owner-only isolated removal hash 29351; wooden construction and selected deployables, partial. Hash 29902 now upgrades supported structural pieces; other unmigrated short builder actions do not mutate world.
+
+DEV update: no new unique client RPC handlers; server-side moderation, roles, clock and commands use existing RPCs. 44/48 unchanged.
+
+INTERACTION: 45/48 including partial. VehicleManager commands outside player manifest accepted only from current mounted owner. No Unity validation.
+
+STABILITY: builder removal hash 29351 now allows connected pieces after authorization and removes unsupported structural neighbours. No new RPC IDs.

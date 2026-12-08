@@ -1,0 +1,243 @@
+nohup: ignoring input
+WILDLIFE layout: 121/484 animals; capped population
+Isolated Rust game test on 0.0.0.0:7806; isolated player saves only; test heartbeat=false; capacity=80; live metadata=false
+NET health: uptime=15.0; peers=0; max_tick_ms=0; max_world_job_ms=2; jobs=120; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=30.0; peers=0; max_tick_ms=0; max_world_job_ms=3; jobs=118; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=45.1; peers=0; max_tick_ms=0; max_world_job_ms=2; jobs=119; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=60.1; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=121; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=75.1; peers=0; max_tick_ms=0; max_world_job_ms=2; jobs=118; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=90.2; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=120; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=105.2; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=120; queue_max=0; queue_bytes_max=0; optional_skipped=0
+LOGIN HP player=1 restored=100.0
+NET admitted: link=1; player=1
+ZONE SAFE player=1 active=false
+NET health: uptime=120.2; peers=1; max_tick_ms=0; max_world_job_ms=2; jobs=852; queue_max=1; queue_bytes_max=30; optional_skipped=0
+BUILD OK player=1 id=14532 index=-1
+STRUCT HIT player=1 target=14532 hp=Some(90.0)
+STRUCT HIT player=1 target=14532 hp=Some(80.0)
+STRUCT HIT player=1 target=14532 hp=Some(70.0)
+NET health: uptime=135.2; peers=1; max_tick_ms=0; max_world_job_ms=2; jobs=906; queue_max=1; queue_bytes_max=30; optional_skipped=0
+PLAYER DEATH id=1 source=world
+BAG spawn: id=14533; player=1; slots=16; position=[12.582892417907715, 19.834024480371, -498.760986328125]
+NET health: uptime=150.2; peers=1; max_tick_ms=0; max_world_job_ms=1; jobs=354; queue_max=1; queue_bytes_max=34; optional_skipped=0
+NET RESPAWN old=1 new=2
+ZONE SAFE player=2 active=false
+NET health: uptime=165.3; peers=1; max_tick_ms=0; max_world_job_ms=1; jobs=742; queue_max=1; queue_bytes_max=30; optional_skipped=0
+NET health: uptime=180.3; peers=1; max_tick_ms=1; max_world_job_ms=2; jobs=921; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=195.3; peers=1; max_tick_ms=0; max_world_job_ms=1; jobs=941; queue_max=1; queue_bytes_max=30; optional_skipped=0
+NET health: uptime=210.3; peers=1; max_tick_ms=0; max_world_job_ms=2; jobs=837; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=225.4; peers=1; max_tick_ms=0; max_world_job_ms=1; jobs=846; queue_max=1; queue_bytes_max=30; optional_skipped=0
+NET health: uptime=240.4; peers=1; max_tick_ms=0; max_world_job_ms=1; jobs=814; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=255.4; peers=1; max_tick_ms=2; max_world_job_ms=1; jobs=812; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=270.4; peers=1; max_tick_ms=0; max_world_job_ms=1; jobs=840; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=285.4; peers=1; max_tick_ms=1; max_world_job_ms=2; jobs=843; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=300.5; peers=1; max_tick_ms=0; max_world_job_ms=1; jobs=972; queue_max=0; queue_bytes_max=0; optional_skipped=0
+ZONE SAFE player=2 active=true
+NET health: uptime=315.5; peers=1; max_tick_ms=0; max_world_job_ms=1; jobs=913; queue_max=1; queue_bytes_max=30; optional_skipped=0
+NET health: uptime=330.5; peers=1; max_tick_ms=0; max_world_job_ms=1; jobs=801; queue_max=1; queue_bytes_max=30; optional_skipped=0
+NET health: uptime=345.5; peers=1; max_tick_ms=0; max_world_job_ms=2; jobs=799; queue_max=1; queue_bytes_max=30; optional_skipped=0
+NET health: uptime=360.6; peers=1; max_tick_ms=0; max_world_job_ms=1; jobs=795; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=375.6; peers=1; max_tick_ms=0; max_world_job_ms=2; jobs=809; queue_max=1; queue_bytes_max=30; optional_skipped=0
+CHAT_RX link=1 owner=2 hash=33767 bytes=14 packet=6d065a32ca786790 uptime=388.668
+CHAT_DISPATCH link=1 player=2 packet=6d065a32ca786790 receive_wait_ms=0.3
+CHAT_APPLY seq=1 sender=2 bytes=5 initialized=true uptime=388.668
+CHAT_COMMAND seq=1 sender=2
+CHAT_WRITTEN link=1 recipient=2 packet=3b2a2500f4704f7b uptime=388.669
+NET health: uptime=390.6; peers=1; max_tick_ms=0; max_world_job_ms=2; jobs=803; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=405.6; peers=1; max_tick_ms=0; max_world_job_ms=1; jobs=819; queue_max=1; queue_bytes_max=30; optional_skipped=0
+NET health: uptime=420.7; peers=1; max_tick_ms=0; max_world_job_ms=1; jobs=799; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=435.7; peers=1; max_tick_ms=0; max_world_job_ms=1; jobs=798; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=450.7; peers=1; max_tick_ms=1; max_world_job_ms=1; jobs=798; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=465.7; peers=1; max_tick_ms=0; max_world_job_ms=2; jobs=798; queue_max=1; queue_bytes_max=30; optional_skipped=0
+NET health: uptime=480.8; peers=1; max_tick_ms=0; max_world_job_ms=1; jobs=797; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=495.8; peers=1; max_tick_ms=0; max_world_job_ms=2; jobs=798; queue_max=1; queue_bytes_max=30; optional_skipped=0
+NET health: uptime=510.8; peers=1; max_tick_ms=1; max_world_job_ms=1; jobs=799; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=525.8; peers=1; max_tick_ms=5; max_world_job_ms=9; jobs=800; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=540.9; peers=1; max_tick_ms=0; max_world_job_ms=2; jobs=797; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=555.9; peers=1; max_tick_ms=0; max_world_job_ms=1; jobs=801; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=570.9; peers=1; max_tick_ms=0; max_world_job_ms=1; jobs=799; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=586.0; peers=1; max_tick_ms=0; max_world_job_ms=1; jobs=798; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=601.0; peers=1; max_tick_ms=0; max_world_job_ms=1; jobs=797; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=616.0; peers=1; max_tick_ms=0; max_world_job_ms=2; jobs=800; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=631.0; peers=1; max_tick_ms=0; max_world_job_ms=1; jobs=798; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=646.1; peers=1; max_tick_ms=1; max_world_job_ms=2; jobs=798; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=661.1; peers=1; max_tick_ms=0; max_world_job_ms=1; jobs=797; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=676.1; peers=1; max_tick_ms=0; max_world_job_ms=4; jobs=800; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=691.2; peers=1; max_tick_ms=0; max_world_job_ms=2; jobs=799; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=706.2; peers=1; max_tick_ms=0; max_world_job_ms=2; jobs=798; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=721.2; peers=1; max_tick_ms=0; max_world_job_ms=2; jobs=799; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=736.2; peers=1; max_tick_ms=0; max_world_job_ms=4; jobs=800; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=751.3; peers=1; max_tick_ms=0; max_world_job_ms=2; jobs=800; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=766.3; peers=1; max_tick_ms=2; max_world_job_ms=1; jobs=796; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=781.3; peers=1; max_tick_ms=0; max_world_job_ms=1; jobs=798; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=796.3; peers=1; max_tick_ms=1; max_world_job_ms=1; jobs=801; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=811.4; peers=1; max_tick_ms=0; max_world_job_ms=8; jobs=798; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=826.4; peers=1; max_tick_ms=1; max_world_job_ms=1; jobs=797; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=841.4; peers=1; max_tick_ms=0; max_world_job_ms=1; jobs=798; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=856.4; peers=1; max_tick_ms=1; max_world_job_ms=1; jobs=798; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=871.5; peers=1; max_tick_ms=0; max_world_job_ms=3; jobs=799; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=886.5; peers=1; max_tick_ms=0; max_world_job_ms=2; jobs=799; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=901.5; peers=1; max_tick_ms=2; max_world_job_ms=1; jobs=798; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=916.5; peers=1; max_tick_ms=0; max_world_job_ms=4; jobs=799; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=931.6; peers=1; max_tick_ms=0; max_world_job_ms=4; jobs=797; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=946.6; peers=1; max_tick_ms=0; max_world_job_ms=1; jobs=799; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=961.6; peers=1; max_tick_ms=0; max_world_job_ms=2; jobs=799; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=976.7; peers=1; max_tick_ms=0; max_world_job_ms=1; jobs=799; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=991.7; peers=1; max_tick_ms=3; max_world_job_ms=1; jobs=795; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET session ended: link=1; player=Some(2); uptime=999.1; connected_s=895.7; reason=peer EOF or orderly shutdown; pings=7998; pongs=7998; rx_age_ms=Some(6740); ping_age_ms=Some(6740); pong_age_ms=Some(6740); last_game_msg_id=40238; queue=0
+NET stale object total: link=1; count=0
+NET last outbound: link=1; player=Some(2); (uptime_ms,msg_id,net_id,component,rpc_hash,bytes)=[(931524, 40238, Some(2), Some(5), Some(64979), 19), (931624, 40238, Some(2), Some(4), Some(29386), 17), (934630, 40238, Some(2), Some(4), Some(29386), 17), (937535, 40238, Some(2), Some(5), Some(64979), 19), (937635, 40238, Some(2), Some(4), Some(29386), 17), (940641, 40238, Some(2), Some(4), Some(29386), 17), (942543, 40238, Some(2), Some(5), Some(64979), 19), (943645, 40238, Some(2), Some(4), Some(29386), 17), (946649, 40238, Some(2), Some(4), Some(29386), 17), (949653, 40238, Some(2), Some(4), Some(29386), 17), (952658, 40238, Some(2), Some(4), Some(29386), 17), (954566, 40238, Some(2), Some(5), Some(64979), 19), (955668, 40238, Some(2), Some(4), Some(29386), 17), (958673, 40238, Some(2), Some(4), Some(29386), 17), (961677, 40238, Some(2), Some(4), Some(29386), 17), (964684, 40238, Some(2), Some(4), Some(29386), 17), (965585, 40238, Some(2), Some(5), Some(64979), 19), (967688, 40238, Some(2), Some(4), Some(29386), 17), (970592, 40238, Some(2), Some(5), Some(64979), 19), (970692, 40238, Some(2), Some(4), Some(29386), 17), (973696, 40238, Some(2), Some(4), Some(29386), 17), (976601, 40238, Some(2), Some(5), Some(64979), 19), (976701, 40238, Some(2), Some(4), Some(29386), 17), (979706, 40238, Some(2), Some(4), Some(29386), 17), (982711, 40238, Some(2), Some(4), Some(29386), 17), (985717, 40238, Some(2), Some(4), Some(29386), 17), (987620, 40238, Some(2), Some(5), Some(64979), 19), (988721, 40238, Some(2), Some(4), Some(29386), 17), (991726, 40238, Some(2), Some(4), Some(29386), 17), (994731, 40238, Some(2), Some(4), Some(29386), 17), (997736, 40238, Some(2), Some(4), Some(29386), 17), (998637, 40238, Some(2), Some(5), Some(64979), 19)]
+SAVE HP player=2 health=100.0
+NET health: uptime=1006.7; peers=0; max_tick_ms=0; max_world_job_ms=2; jobs=158; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1021.7; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=123; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1036.8; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=122; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1051.8; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=122; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1066.8; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=122; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1081.8; peers=0; max_tick_ms=0; max_world_job_ms=3; jobs=123; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1096.9; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=122; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1111.9; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=122; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1126.9; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=122; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1141.9; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=124; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1157.0; peers=0; max_tick_ms=0; max_world_job_ms=2; jobs=122; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1172.0; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=122; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1187.0; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=122; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1202.1; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=123; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1217.1; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=122; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1232.1; peers=0; max_tick_ms=0; max_world_job_ms=2; jobs=122; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1247.1; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=122; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1262.2; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=123; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1277.2; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=122; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1292.2; peers=0; max_tick_ms=0; max_world_job_ms=2; jobs=123; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1307.3; peers=0; max_tick_ms=0; max_world_job_ms=2; jobs=124; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1322.3; peers=0; max_tick_ms=2; max_world_job_ms=2; jobs=121; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1337.3; peers=0; max_tick_ms=0; max_world_job_ms=9; jobs=122; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1352.4; peers=0; max_tick_ms=0; max_world_job_ms=7; jobs=122; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1367.4; peers=0; max_tick_ms=1; max_world_job_ms=2; jobs=125; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1382.4; peers=0; max_tick_ms=0; max_world_job_ms=2; jobs=121; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1397.5; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=122; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1412.5; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=122; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1427.5; peers=0; max_tick_ms=0; max_world_job_ms=2; jobs=123; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1442.5; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=122; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1457.6; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=122; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1472.6; peers=0; max_tick_ms=0; max_world_job_ms=2; jobs=123; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1487.6; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=123; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1502.7; peers=0; max_tick_ms=0; max_world_job_ms=4; jobs=122; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1517.7; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=122; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1532.7; peers=0; max_tick_ms=0; max_world_job_ms=3; jobs=122; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1547.7; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=123; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1562.8; peers=0; max_tick_ms=0; max_world_job_ms=2; jobs=122; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1577.8; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=123; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1592.8; peers=0; max_tick_ms=0; max_world_job_ms=2; jobs=123; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1607.9; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=122; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1622.9; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=122; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1637.9; peers=0; max_tick_ms=0; max_world_job_ms=4; jobs=122; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1652.9; peers=0; max_tick_ms=0; max_world_job_ms=2; jobs=123; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1668.0; peers=0; max_tick_ms=0; max_world_job_ms=2; jobs=122; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1683.0; peers=0; max_tick_ms=0; max_world_job_ms=2; jobs=122; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1698.0; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=122; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1713.1; peers=0; max_tick_ms=0; max_world_job_ms=2; jobs=123; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1728.1; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=122; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1743.1; peers=0; max_tick_ms=0; max_world_job_ms=2; jobs=122; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1758.1; peers=0; max_tick_ms=0; max_world_job_ms=2; jobs=122; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1773.2; peers=0; max_tick_ms=0; max_world_job_ms=6; jobs=123; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1788.2; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=122; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1803.2; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=122; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1818.3; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=122; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1833.3; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=123; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1848.3; peers=0; max_tick_ms=0; max_world_job_ms=4; jobs=122; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1863.3; peers=0; max_tick_ms=0; max_world_job_ms=3; jobs=122; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1878.4; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=123; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1893.4; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=122; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1908.4; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=122; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1923.5; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=122; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1938.5; peers=0; max_tick_ms=0; max_world_job_ms=3; jobs=123; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1953.5; peers=0; max_tick_ms=0; max_world_job_ms=2; jobs=123; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1968.5; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=119; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1983.6; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=119; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=1998.6; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=121; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2013.6; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=119; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2028.6; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=119; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2043.7; peers=0; max_tick_ms=0; max_world_job_ms=2; jobs=119; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2058.7; peers=0; max_tick_ms=0; max_world_job_ms=3; jobs=120; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2073.7; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=119; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2088.7; peers=0; max_tick_ms=0; max_world_job_ms=4; jobs=119; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2103.8; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=120; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2118.8; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=119; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2133.8; peers=0; max_tick_ms=0; max_world_job_ms=2; jobs=119; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2148.8; peers=0; max_tick_ms=0; max_world_job_ms=4; jobs=119; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2163.9; peers=0; max_tick_ms=0; max_world_job_ms=2; jobs=120; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2178.9; peers=0; max_tick_ms=0; max_world_job_ms=3; jobs=119; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2193.9; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=119; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2209.0; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=119; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2224.0; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=120; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2239.0; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=119; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2254.0; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=120; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2269.1; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=119; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2284.1; peers=0; max_tick_ms=0; max_world_job_ms=2; jobs=120; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2299.1; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=119; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2314.2; peers=0; max_tick_ms=0; max_world_job_ms=2; jobs=119; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2329.2; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=119; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2344.2; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=120; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2359.2; peers=0; max_tick_ms=0; max_world_job_ms=4; jobs=119; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2374.3; peers=0; max_tick_ms=0; max_world_job_ms=2; jobs=119; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2389.3; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=120; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2404.3; peers=0; max_tick_ms=0; max_world_job_ms=2; jobs=119; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2419.4; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=119; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2434.4; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=119; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2449.4; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=121; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2464.5; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=119; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2479.5; peers=0; max_tick_ms=0; max_world_job_ms=3; jobs=119; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2494.5; peers=0; max_tick_ms=0; max_world_job_ms=4; jobs=119; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2509.5; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=120; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2524.6; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=119; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2539.6; peers=0; max_tick_ms=0; max_world_job_ms=2; jobs=119; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2554.6; peers=0; max_tick_ms=0; max_world_job_ms=2; jobs=121; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2569.7; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=120; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2584.7; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=119; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2599.7; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=119; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2614.7; peers=0; max_tick_ms=0; max_world_job_ms=2; jobs=120; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2629.8; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=119; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2644.8; peers=0; max_tick_ms=0; max_world_job_ms=2; jobs=120; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2659.8; peers=0; max_tick_ms=0; max_world_job_ms=3; jobs=119; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2674.9; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=120; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2689.9; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=119; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2704.9; peers=0; max_tick_ms=1; max_world_job_ms=3; jobs=118; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2719.9; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=120; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2735.0; peers=0; max_tick_ms=0; max_world_job_ms=3; jobs=121; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2750.0; peers=0; max_tick_ms=0; max_world_job_ms=2; jobs=118; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2765.0; peers=0; max_tick_ms=1; max_world_job_ms=1; jobs=119; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2780.1; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=119; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2795.1; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=121; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2810.1; peers=0; max_tick_ms=0; max_world_job_ms=3; jobs=119; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2825.1; peers=0; max_tick_ms=0; max_world_job_ms=2; jobs=118; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2840.2; peers=0; max_tick_ms=0; max_world_job_ms=3; jobs=120; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2855.2; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=120; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2870.2; peers=0; max_tick_ms=0; max_world_job_ms=3; jobs=119; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2885.3; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=119; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2900.3; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=120; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2915.3; peers=0; max_tick_ms=0; max_world_job_ms=3; jobs=119; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2930.3; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=119; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2945.4; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=119; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2960.4; peers=0; max_tick_ms=2; max_world_job_ms=2; jobs=120; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2975.4; peers=0; max_tick_ms=0; max_world_job_ms=2; jobs=119; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=2990.5; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=119; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=3005.5; peers=0; max_tick_ms=0; max_world_job_ms=2; jobs=119; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=3020.5; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=120; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=3035.6; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=119; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=3050.6; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=119; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=3065.6; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=119; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=3080.7; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=120; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=3095.7; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=119; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=3110.7; peers=0; max_tick_ms=0; max_world_job_ms=2; jobs=119; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=3125.8; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=121; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=3140.8; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=120; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=3155.8; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=119; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=3170.8; peers=0; max_tick_ms=0; max_world_job_ms=2; jobs=119; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=3185.8; peers=0; max_tick_ms=4; max_world_job_ms=10; jobs=120; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=3200.8; peers=0; max_tick_ms=0; max_world_job_ms=2; jobs=119; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=3215.9; peers=0; max_tick_ms=0; max_world_job_ms=6; jobs=119; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=3230.9; peers=0; max_tick_ms=0; max_world_job_ms=2; jobs=119; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=3245.9; peers=0; max_tick_ms=0; max_world_job_ms=2; jobs=120; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=3261.0; peers=0; max_tick_ms=0; max_world_job_ms=2; jobs=119; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=3276.0; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=119; queue_max=0; queue_bytes_max=0; optional_skipped=0
+NET health: uptime=3291.0; peers=0; max_tick_ms=0; max_world_job_ms=1; jobs=119; queue_max=0; queue_bytes_max=0; optional_skipped=0

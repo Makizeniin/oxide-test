@@ -1,0 +1,31 @@
+warning: dropping unsupported crate type `cdylib` for target `x86_64-unknown-linux-gnu`
+
+warning: `revoked-core` (lib) generated 1 warning
+   Compiling revoked-state v0.1.0 (/mnt/data/work/REVOKED_RUST_RECOVERY_WILDLIFENET/rust_state)
+warning: use of deprecated method `std::sync::atomic::Atomic::<usize>::fetch_update`: renamed to `try_update` for consistency
+  --> rust_state/src/bin/game_server_test.rs:24:95
+   |
+24 |  fn send_optional(&self,msgs:Vec<Vec<u8>>,now:f64){if msgs.is_empty(){return;}if self.pending.fetch_update(Ordering::AcqRel,Ordering...
+   |                                                                                               ^^^^^^^^^^^^
+   |
+   = note: `#[warn(deprecated)]` on by default
+help: replace the use of the deprecated method
+   |
+24 -  fn send_optional(&self,msgs:Vec<Vec<u8>>,now:f64){if msgs.is_empty(){return;}if self.pending.fetch_update(Ordering::AcqRel,Ordering::Acquire,|n|(n<OPTIONAL_BACKLOG).then_some(n+1)).is_err(){let n=self.skipped.fetch_add(1,Ordering::Relaxed)+1;if n.is_power_of_two()&&n>=64{eprintln!("NET pressure: skipped {n} stale motion batches; uptime={now:.1}");}return;}let refs:Vec<_>=msgs.iter().map(Vec::as_slice).collect();if let Ok(frames)=transport::frames(&refs,now){if self.tx.try_send(frames).is_ok(){return;}}self.pending.fetch_sub(1,Ordering::AcqRel);}
+24 +  fn send_optional(&self,msgs:Vec<Vec<u8>>,now:f64){if msgs.is_empty(){return;}if self.pending.try_update(Ordering::AcqRel,Ordering::Acquire,|n|(n<OPTIONAL_BACKLOG).then_some(n+1)).is_err(){let n=self.skipped.fetch_add(1,Ordering::Relaxed)+1;if n.is_power_of_two()&&n>=64{eprintln!("NET pressure: skipped {n} stale motion batches; uptime={now:.1}");}return;}let refs:Vec<_>=msgs.iter().map(Vec::as_slice).collect();if let Ok(frames)=transport::frames(&refs,now){if self.tx.try_send(frames).is_ok(){return;}}self.pending.fetch_sub(1,Ordering::AcqRel);}
+   |
+
+warning: method `bot_cmd` is never used
+   --> rust_state/src/bin/game_server_test.rs:158:5
+    |
+ 30 | impl Runtime{
+    | ------------ method in this implementation
+...
+158 |  fn bot_cmd(&mut self,p:&Peer,parts:&[&str],now:f64)->io::Result<String>{let owner=p.identity.id().to_ascii_uppercase();let ids:Vec...
+    |     ^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `revoked-state` (bin "game_server_test") generated 2 warnings (run `cargo fix --bin "game_server_test" -p revoked-state` to apply 1 suggestion)
+    Finished `fast-release` profile [unoptimized] target(s) in 13.19s
+target/release/game_server_test: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), static-pie linked, for GNU/Linux 3.2.0, BuildID[sha1]=fd10d3779f0e45b12fd8bee132c1699eea48dd87, not stripped

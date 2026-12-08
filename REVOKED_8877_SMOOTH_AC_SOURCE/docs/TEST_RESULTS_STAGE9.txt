@@ -1,0 +1,5 @@
+Rust debug: 44 passed, 0 failed, including cross-language SQLite and runtime smoke tests.
+Python: 6 passed, 0 failed.
+Bash installer syntax: passed.
+Rust release: attempted; tool timeout before completion, unverified.
+External PlayFab / Telegram / Unity / systemd integration: not tested.

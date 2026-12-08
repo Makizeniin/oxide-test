@@ -1,0 +1,21 @@
+BUILD: static Linux x86_64 / fast-release
+/tmp/rev_auto_final/REVOKED_ADMIN_COLLIDER_PATCH/game_server_test: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), static-pie linked, for GNU/Linux 3.2.0, BuildID[sha1]=57f89cbabc740f89973caed59394404c95720669, not stripped
+=== Rust library ===
+test result: ok. 127 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.12s
+=== Rust binary ===
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+=== Python API ===
+test_http_gate (test_apk_admin.ApkAdminTests.test_http_gate) ... ok
+test_no_unlinked_or_arbitrary_command (test_apk_admin.ApkAdminTests.test_no_unlinked_or_arbitrary_command) ... ok
+test_pair_once_and_revoke (test_apk_admin.ApkAdminTests.test_pair_once_and_revoke) ... ok
+test_socket_bridge (test_apk_admin.ApkAdminTests.test_socket_bridge) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.542s
+
+OK
+=== Installer simulation ===
+PASS install (mock systemd + local control socket)
+PASS manual rollback
+PASS rollback on startup error
+PASS refuse unknown version

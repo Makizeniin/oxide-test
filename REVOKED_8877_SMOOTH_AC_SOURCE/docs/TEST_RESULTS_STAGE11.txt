@@ -1,0 +1,4 @@
+Debug tests (local, offline): revoked-state 38 passed; revoked-core 11 passed; Python bot 6 passed.
+New tests: pickup metadata, partial pickup and replica order, reach/expiry, incoming packet formats, look angle.
+Workspace run timed out during previous Python/SQLite cross-language test; the basic access unit test passed. No full workspace success claimed.
+Release build not tested for Stage11. No Unity client or live PlayFab test performed.

@@ -1,0 +1,4 @@
+//! Offline local scenario. Does not bind a port, authenticate or write files.
+use revoked_state::{gameplay::Game,session::{Action,Command},world::Entity};
+use std::{path::PathBuf,sync::Arc,error::Error};
+fn main()->Result<(),Box<dyn Error>>{let root=PathBuf::from(std::env::args_os().nth(1).unwrap_or_else(||".".into()));let mut g=Game::open(&root)?;println!("Map resources: {}",g.world.len());let mut p=g.spawn_local(1,0,0.)?;let cmd=|action|Command{owner:1,action};g.dispatch(&mut p,cmd(Action::Ready),0.)?;println!("Local spawn: {:?}",p.position);let id=g.world.insert(Entity::new(Arc::from("tree"),Arc::from("audit-only"),p.position,10.))?;println!("Harvest: {:?}",g.dispatch(&mut p,cmd(Action::Harvest(id)),1.)?);println!("Craft: {:?}",g.dispatch(&mut p,cmd(Action::Craft("plank".into(),1,-1)),2.)?);println!("Delivery: {:?}",g.craft_tick(&mut p,3.).map_err(|e|format!("craft: {e:?}"))?);println!("Offline audit only; no playable network server.");Ok(())}

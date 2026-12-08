@@ -1,0 +1,27 @@
+warning: dropping unsupported crate type `cdylib` for target `x86_64-unknown-linux-gnu`
+
+warning: `revoked-core` (lib) generated 1 warning
+   Compiling revoked-state v0.1.0 (/mnt/data/actor/REVOKED_RUST_RECOVERY_NETSTABLE/rust_state)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.08s
+     Running unittests src/lib.rs (/mnt/data/build/x86_64-unknown-linux-gnu/debug/build/revoked-state/e930c5b209d08d57/out/revoked_state-e930c5b209d08d57)
+
+running 5 tests
+test replicas::backpack_replica_tests::backpack_destroy_and_reenter_exactly_once ... ok
+test world_save::tests::preserves_backpack_and_unknown_fields ... ok
+test network_wire::lootfix_wire_tests::backpack_owner_initial_and_update ... ok
+test special::empty_backpack_save_tests::empty_backpack_never_saved_or_restored ... ok
+test special::backpack_tests::backpack_slots_and_snapshot ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 105 filtered out; finished in 0.13s
+
+warning: dropping unsupported crate type `cdylib` for target `x86_64-unknown-linux-gnu`
+
+warning: `revoked-core` (lib) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running unittests src/lib.rs (/mnt/data/build/x86_64-unknown-linux-gnu/debug/build/revoked-state/e930c5b209d08d57/out/revoked_state-e930c5b209d08d57)
+
+running 1 test
+test gameplay::death_loot_once_tests::repeated_dead_loot_does_not_create_second_bag ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 109 filtered out; finished in 0.15s
+

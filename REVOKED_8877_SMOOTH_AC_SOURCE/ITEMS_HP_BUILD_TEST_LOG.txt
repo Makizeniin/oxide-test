@@ -1,0 +1,55 @@
+   Compiling revoked-state v0.1.0 (/mnt/data/hpfix/REVOKED_RUST_RECOVERY_NATIVEGUARD/rust_state)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.38s
+     Running unittests src/lib.rs (/mnt/data/build/debug/build/revoked-state/5536975599c23f83/out/revoked_state-5536975599c23f83)
+
+running 4 tests
+test gameplay::item_hp_regression::item_hp_regression_deployable_damage_persist_and_spill ... ok
+test gameplay::item_hp_regression::item_hp_regression_reconnect_and_heal ... ok
+test gameplay::item_hp_regression::item_hp_regression_tool_balance ... ok
+test gameplay::item_hp_regression::item_hp_regression_wall_surface ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 117 filtered out; finished in 0.53s
+
+warning: dropping unsupported crate type `cdylib` for target `x86_64-unknown-linux-gnu`
+
+warning: `revoked-core` (lib) generated 1 warning
+   Compiling revoked-state v0.1.0 (/mnt/data/hpfix/REVOKED_RUST_RECOVERY_NATIVEGUARD/rust_state)
+warning: use of deprecated method `std::sync::atomic::Atomic::<usize>::fetch_update`: renamed to `try_update` for consistency
+  --> rust_state/src/bin/game_server_test.rs:20:78
+   |
+20 | fn reserve_bytes(counter:&AtomicUsize,bytes:usize,limit:usize)->bool{counter.fetch_update(Ordering::AcqRel,Ordering::Acquire,|n|n.ch...
+   |                                                                              ^^^^^^^^^^^^
+   |
+   = note: `#[warn(deprecated)]` on by default
+help: replace the use of the deprecated method
+   |
+20 - fn reserve_bytes(counter:&AtomicUsize,bytes:usize,limit:usize)->bool{counter.fetch_update(Ordering::AcqRel,Ordering::Acquire,|n|n.checked_add(bytes).filter(|v|*v<=limit)).is_ok()}
+20 + fn reserve_bytes(counter:&AtomicUsize,bytes:usize,limit:usize)->bool{counter.try_update(Ordering::AcqRel,Ordering::Acquire,|n|n.checked_add(bytes).filter(|v|*v<=limit)).is_ok()}
+   |
+
+warning: use of deprecated method `std::sync::atomic::Atomic::<usize>::fetch_update`: renamed to `try_update` for consistency
+  --> rust_state/src/bin/game_server_test.rs:32:31
+   |
+32 |   if optional{if self.pending.fetch_update(Ordering::AcqRel,Ordering::Acquire,|n|(n<OPTIONAL_BACKLOG).then_some(n+1)).is_err(){self....
+   |                               ^^^^^^^^^^^^
+   |
+help: replace the use of the deprecated method
+   |
+32 -   if optional{if self.pending.fetch_update(Ordering::AcqRel,Ordering::Acquire,|n|(n<OPTIONAL_BACKLOG).then_some(n+1)).is_err(){self.skipped.fetch_add(1,Ordering::Relaxed);return Ok(());}}else{self.pending.fetch_add(1,Ordering::AcqRel);}
+32 +   if optional{if self.pending.try_update(Ordering::AcqRel,Ordering::Acquire,|n|(n<OPTIONAL_BACKLOG).then_some(n+1)).is_err(){self.skipped.fetch_add(1,Ordering::Relaxed);return Ok(());}}else{self.pending.fetch_add(1,Ordering::AcqRel);}
+   |
+
+warning: method `bot_cmd` is never used
+   --> rust_state/src/bin/game_server_test.rs:186:5
+    |
+ 44 | impl Runtime{
+    | ------------ method in this implementation
+...
+186 |  fn bot_cmd(&mut self,p:&Peer,parts:&[&str],now:f64)->io::Result<String>{let owner=p.identity.id().to_ascii_uppercase();let ids:Vec...
+    |     ^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `revoked-state` (bin "game_server_test") generated 3 warnings (run `cargo fix --bin "game_server_test" -p revoked-state` to apply 2 suggestions)
+    Finished `fast-release` profile [unoptimized] target(s) in 13.35s
+target/release/game_server_test: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), static-pie linked, for GNU/Linux 3.2.0, BuildID[sha1]=4842702670ff9d18bb150d24f23c13a9940eeeb2, not stripped

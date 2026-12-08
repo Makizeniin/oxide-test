@@ -1,0 +1,10 @@
+   Compiling revoked-state v0.1.0 (/tmp/rvwork/REVOKED_RUST_RECOVERY_NATIVEGUARD/rust_state)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.80s
+     Running unittests src/lib.rs (target/debug/build/revoked-state/5536975599c23f83/out/revoked_state-5536975599c23f83)
+
+running 2 tests
+test control::apk_bridge_tests::explicit_json_bridge ... ok
+test control::tests::local_status ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 123 filtered out; finished in 0.06s
+

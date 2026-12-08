@@ -1,0 +1,6 @@
+RELOGIN_RELAY: targeted patch for NATIVEGUARD/LIFECYCLE_LOCK.
+- Restore saved zero HP at login; preserve existing items and progress, starter only if empty. Correct near-floor spawn position and hold for at most 6 seconds if client falls before loading geometry.
+- Explicit initial Door.opened bool, quiet lock mount/relock without RpcKeylock on passive synchronization; active lock action still uses it.
+- Movement/look/aim relay limited to 150m, matching Python near relay. No periodic distant movement refresh in this build. No relay from uninitialized/dead/respawning senders.
+- Fallback initialization after 8 seconds as Python.
+- Four targeted tests passed, Linux x64 static-pie build passed. Actual client behavior and root cause of group disconnect not verified. Previously stored door state is not changed.

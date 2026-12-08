@@ -1,0 +1,161 @@
+   Compiling ring v0.17.14
+   Compiling libsqlite3-sys v0.30.1
+   Compiling rustls v0.23.46
+   Compiling rustls-webpki v0.103.17
+   Compiling tokio-rustls v0.26.6
+   Compiling hyper-rustls v0.27.10
+   Compiling reqwest v0.12.28
+   Compiling rusqlite v0.32.1
+   Compiling revoked-access v0.1.0 (/mnt/data/actor/REVOKED_RUST_RECOVERY_NETSTABLE/rust_access)
+   Compiling revoked-state v0.1.0 (/mnt/data/actor/REVOKED_RUST_RECOVERY_NETSTABLE/rust_state)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 13.35s
+     Running unittests src/lib.rs (/mnt/data/build/debug/build/revoked-state/5536975599c23f83/out/revoked_state-5536975599c23f83)
+
+running 1 test
+test network_wire::quiet_door_tests::passive_lock_does_not_toggle_door ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 116 filtered out; finished in 0.05s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
+     Running unittests src/lib.rs (/mnt/data/build/debug/build/revoked-state/5536975599c23f83/out/revoked_state-5536975599c23f83)
+
+running 1 test
+test network_wire::lock_spawn_regression::door_hidden_component_and_initial_lock ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 116 filtered out; finished in 0.05s
+
+   Compiling revoked-state v0.1.0 (/mnt/data/actor/REVOKED_RUST_RECOVERY_NETSTABLE/rust_state)
+warning: use of deprecated method `std::sync::atomic::Atomic::<usize>::fetch_update`: renamed to `try_update` for consistency
+  --> rust_state/src/bin/game_server_test.rs:20:78
+   |
+20 | fn reserve_bytes(counter:&AtomicUsize,bytes:usize,limit:usize)->bool{counter.fetch_update(Ordering::AcqRel,Ordering::Acquire,|n|n.ch...
+   |                                                                              ^^^^^^^^^^^^
+   |
+   = note: `#[warn(deprecated)]` on by default
+help: replace the use of the deprecated method
+   |
+20 - fn reserve_bytes(counter:&AtomicUsize,bytes:usize,limit:usize)->bool{counter.fetch_update(Ordering::AcqRel,Ordering::Acquire,|n|n.checked_add(bytes).filter(|v|*v<=limit)).is_ok()}
+20 + fn reserve_bytes(counter:&AtomicUsize,bytes:usize,limit:usize)->bool{counter.try_update(Ordering::AcqRel,Ordering::Acquire,|n|n.checked_add(bytes).filter(|v|*v<=limit)).is_ok()}
+   |
+
+warning: use of deprecated method `std::sync::atomic::Atomic::<usize>::fetch_update`: renamed to `try_update` for consistency
+  --> rust_state/src/bin/game_server_test.rs:32:31
+   |
+32 |   if optional{if self.pending.fetch_update(Ordering::AcqRel,Ordering::Acquire,|n|(n<OPTIONAL_BACKLOG).then_some(n+1)).is_err(){self....
+   |                               ^^^^^^^^^^^^
+   |
+help: replace the use of the deprecated method
+   |
+32 -   if optional{if self.pending.fetch_update(Ordering::AcqRel,Ordering::Acquire,|n|(n<OPTIONAL_BACKLOG).then_some(n+1)).is_err(){self.skipped.fetch_add(1,Ordering::Relaxed);return Ok(());}}else{self.pending.fetch_add(1,Ordering::AcqRel);}
+32 +   if optional{if self.pending.try_update(Ordering::AcqRel,Ordering::Acquire,|n|(n<OPTIONAL_BACKLOG).then_some(n+1)).is_err(){self.skipped.fetch_add(1,Ordering::Relaxed);return Ok(());}}else{self.pending.fetch_add(1,Ordering::AcqRel);}
+   |
+
+warning: method `bot_cmd` is never used
+   --> rust_state/src/bin/game_server_test.rs:186:5
+    |
+ 44 | impl Runtime{
+    | ------------ method in this implementation
+...
+186 |  fn bot_cmd(&mut self,p:&Peer,parts:&[&str],now:f64)->io::Result<String>{let owner=p.identity.id().to_ascii_uppercase();let ids:Vec...
+    |     ^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `revoked-state` (bin "game_server_test") generated 3 warnings (run `cargo fix --bin "game_server_test" -p revoked-state` to apply 2 suggestions)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.62s
+     Running tests/recovery_lifecycle.rs (/mnt/data/build/debug/build/revoked-state/b95118096201d54b/out/recovery_lifecycle-b95118096201d54b)
+
+running 1 test
+test login_recovery_preserves_inventory_and_progress ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.21s
+
+   Compiling revoked-state v0.1.0 (/mnt/data/actor/REVOKED_RUST_RECOVERY_NETSTABLE/rust_state)
+warning: use of deprecated method `std::sync::atomic::Atomic::<usize>::fetch_update`: renamed to `try_update` for consistency
+  --> rust_state/src/bin/game_server_test.rs:20:78
+   |
+20 | fn reserve_bytes(counter:&AtomicUsize,bytes:usize,limit:usize)->bool{counter.fetch_update(Ordering::AcqRel,Ordering::Acquire,|n|n.ch...
+   |                                                                              ^^^^^^^^^^^^
+   |
+   = note: `#[warn(deprecated)]` on by default
+help: replace the use of the deprecated method
+   |
+20 - fn reserve_bytes(counter:&AtomicUsize,bytes:usize,limit:usize)->bool{counter.fetch_update(Ordering::AcqRel,Ordering::Acquire,|n|n.checked_add(bytes).filter(|v|*v<=limit)).is_ok()}
+20 + fn reserve_bytes(counter:&AtomicUsize,bytes:usize,limit:usize)->bool{counter.try_update(Ordering::AcqRel,Ordering::Acquire,|n|n.checked_add(bytes).filter(|v|*v<=limit)).is_ok()}
+   |
+
+warning: use of deprecated method `std::sync::atomic::Atomic::<usize>::fetch_update`: renamed to `try_update` for consistency
+  --> rust_state/src/bin/game_server_test.rs:32:31
+   |
+32 |   if optional{if self.pending.fetch_update(Ordering::AcqRel,Ordering::Acquire,|n|(n<OPTIONAL_BACKLOG).then_some(n+1)).is_err(){self....
+   |                               ^^^^^^^^^^^^
+   |
+help: replace the use of the deprecated method
+   |
+32 -   if optional{if self.pending.fetch_update(Ordering::AcqRel,Ordering::Acquire,|n|(n<OPTIONAL_BACKLOG).then_some(n+1)).is_err(){self.skipped.fetch_add(1,Ordering::Relaxed);return Ok(());}}else{self.pending.fetch_add(1,Ordering::AcqRel);}
+32 +   if optional{if self.pending.try_update(Ordering::AcqRel,Ordering::Acquire,|n|(n<OPTIONAL_BACKLOG).then_some(n+1)).is_err(){self.skipped.fetch_add(1,Ordering::Relaxed);return Ok(());}}else{self.pending.fetch_add(1,Ordering::AcqRel);}
+   |
+
+warning: method `bot_cmd` is never used
+   --> rust_state/src/bin/game_server_test.rs:186:5
+    |
+ 44 | impl Runtime{
+    | ------------ method in this implementation
+...
+186 |  fn bot_cmd(&mut self,p:&Peer,parts:&[&str],now:f64)->io::Result<String>{let owner=p.identity.id().to_ascii_uppercase();let ids:Vec...
+    |     ^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `revoked-state` (bin "game_server_test" test) generated 3 warnings (run `cargo fix --bin "game_server_test" -p revoked-state --tests` to apply 2 suggestions)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.24s
+     Running unittests src/bin/game_server_test.rs (/mnt/data/build/debug/build/revoked-state/32b737babb71a5cb/out/game_server_test-32b737babb71a5cb)
+
+running 1 test
+test relay_radius_tests::python_radius ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.00s
+
+warning: dropping unsupported crate type `cdylib` for target `x86_64-unknown-linux-gnu`
+
+warning: `revoked-core` (lib) generated 1 warning
+   Compiling revoked-state v0.1.0 (/mnt/data/actor/REVOKED_RUST_RECOVERY_NETSTABLE/rust_state)
+warning: use of deprecated method `std::sync::atomic::Atomic::<usize>::fetch_update`: renamed to `try_update` for consistency
+  --> rust_state/src/bin/game_server_test.rs:20:78
+   |
+20 | fn reserve_bytes(counter:&AtomicUsize,bytes:usize,limit:usize)->bool{counter.fetch_update(Ordering::AcqRel,Ordering::Acquire,|n|n.ch...
+   |                                                                              ^^^^^^^^^^^^
+   |
+   = note: `#[warn(deprecated)]` on by default
+help: replace the use of the deprecated method
+   |
+20 - fn reserve_bytes(counter:&AtomicUsize,bytes:usize,limit:usize)->bool{counter.fetch_update(Ordering::AcqRel,Ordering::Acquire,|n|n.checked_add(bytes).filter(|v|*v<=limit)).is_ok()}
+20 + fn reserve_bytes(counter:&AtomicUsize,bytes:usize,limit:usize)->bool{counter.try_update(Ordering::AcqRel,Ordering::Acquire,|n|n.checked_add(bytes).filter(|v|*v<=limit)).is_ok()}
+   |
+
+warning: use of deprecated method `std::sync::atomic::Atomic::<usize>::fetch_update`: renamed to `try_update` for consistency
+  --> rust_state/src/bin/game_server_test.rs:32:31
+   |
+32 |   if optional{if self.pending.fetch_update(Ordering::AcqRel,Ordering::Acquire,|n|(n<OPTIONAL_BACKLOG).then_some(n+1)).is_err(){self....
+   |                               ^^^^^^^^^^^^
+   |
+help: replace the use of the deprecated method
+   |
+32 -   if optional{if self.pending.fetch_update(Ordering::AcqRel,Ordering::Acquire,|n|(n<OPTIONAL_BACKLOG).then_some(n+1)).is_err(){self.skipped.fetch_add(1,Ordering::Relaxed);return Ok(());}}else{self.pending.fetch_add(1,Ordering::AcqRel);}
+32 +   if optional{if self.pending.try_update(Ordering::AcqRel,Ordering::Acquire,|n|(n<OPTIONAL_BACKLOG).then_some(n+1)).is_err(){self.skipped.fetch_add(1,Ordering::Relaxed);return Ok(());}}else{self.pending.fetch_add(1,Ordering::AcqRel);}
+   |
+
+warning: method `bot_cmd` is never used
+   --> rust_state/src/bin/game_server_test.rs:186:5
+    |
+ 44 | impl Runtime{
+    | ------------ method in this implementation
+...
+186 |  fn bot_cmd(&mut self,p:&Peer,parts:&[&str],now:f64)->io::Result<String>{let owner=p.identity.id().to_ascii_uppercase();let ids:Vec...
+    |     ^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `revoked-state` (bin "game_server_test") generated 3 warnings (run `cargo fix --bin "game_server_test" -p revoked-state` to apply 2 suggestions)
+    Finished `fast-release` profile [unoptimized] target(s) in 13.84s
+target/release/game_server_test: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), static-pie linked, for GNU/Linux 3.2.0, BuildID[sha1]=3baf84c3f81a3aa1512698d45865b76231cedf7e, not stripped

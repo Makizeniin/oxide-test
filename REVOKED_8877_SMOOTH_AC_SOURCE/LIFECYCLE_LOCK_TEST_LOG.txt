@@ -1,0 +1,431 @@
+   Compiling cfg-if v1.0.5
+   Compiling libc v0.2.191
+   Compiling once_cell v1.21.4
+   Compiling zerofrom v0.1.8
+   Compiling stable_deref_trait v1.2.1
+   Compiling yoke v0.8.4
+   Compiling smallvec v1.16.6
+   Compiling pin-project-lite v0.2.18
+   Compiling bytes v1.12.2
+   Compiling zerovec v0.11.9
+   Compiling futures-core v0.3.34
+   Compiling itoa v1.0.19
+   Compiling litemap v0.8.3
+   Compiling writeable v0.6.4
+   Compiling utf_types v1.0.0
+   Compiling tinystr v0.8.5
+   Compiling bitflags v2.13.2
+   Compiling utf8_iter v1.1.0
+   Compiling icu_locale_core v2.4.0
+   Compiling potential_utf v0.1.6
+   Compiling zerocopy v0.8.66
+   Compiling zerotrie v0.2.5
+   Compiling socket2 v0.6.5
+   Compiling mio v1.2.5
+   Compiling tokio v1.54.1
+   Compiling icu_collections v2.4.0
+   Compiling icu_provider v2.4.0
+   Compiling http v1.5.0
+   Compiling percent-encoding v2.3.2
+   Compiling zeroize v1.9.2
+   Compiling memchr v2.8.3
+   Compiling futures-sink v0.3.34
+   Compiling http-body v1.1.0
+   Compiling rustls-pki-types v1.16.0
+   Compiling icu_normalizer_data v2.4.0
+   Compiling icu_properties_data v2.4.0
+   Compiling getrandom v0.2.17
+   Compiling futures-io v0.3.34
+   Compiling futures-task v0.3.34
+   Compiling untrusted v0.9.0
+   Compiling slab v0.4.12
+   Compiling ring v0.17.14
+   Compiling futures-util v0.3.34
+   Compiling ahash v0.8.15
+   Compiling hashbrown v0.14.5
+   Compiling hashlink v0.9.1
+   Compiling libsqlite3-sys v0.30.1
+   Compiling icu_properties v2.4.0
+   Compiling icu_normalizer v2.4.0
+   Compiling try-lock v0.2.5
+   Compiling revoked-core v0.1.0 (/mnt/data/actor/REVOKED_RUST_RECOVERY_NETSTABLE/rust_core)
+   Compiling fallible-streaming-iterator v0.1.9
+   Compiling typenum v1.20.1
+   Compiling linux-raw-sys v0.12.1
+   Compiling fallible-iterator v0.3.0
+   Compiling tower-service v0.3.3
+   Compiling rustix v1.1.6
+   Compiling generic-array v0.14.7
+   Compiling rusqlite v0.32.1
+   Compiling idna_adapter v1.2.2
+   Compiling want v0.3.2
+   Compiling httparse v1.10.1
+   Compiling rustls-webpki v0.103.17
+   Compiling serde_core v1.0.229
+   Compiling getrandom v0.4.3
+   Compiling form_urlencoded v1.2.3
+   Compiling tracing-core v0.1.36
+   Compiling atomic-waker v1.1.2
+   Compiling fastrand v2.5.0
+   Compiling subtle v2.6.1
+   Compiling tracing v0.1.44
+   Compiling rustls v0.23.46
+   Compiling tempfile v3.27.0
+   Compiling hyper v1.13.0
+   Compiling idna v1.1.0
+   Compiling futures-channel v0.3.34
+   Compiling sync_wrapper v1.0.2
+   Compiling base64 v0.23.1
+   Compiling ipnet v2.12.2
+   Compiling tower-layer v0.3.3
+   Compiling tower v0.5.3
+   Compiling serde v1.0.229
+   Compiling hyper-util v0.1.21
+   Compiling url v2.5.9
+   Compiling zmij v1.0.23
+   Compiling revoked-access v0.1.0 (/mnt/data/actor/REVOKED_RUST_RECOVERY_NETSTABLE/rust_access)
+   Compiling block-buffer v0.10.4
+   Compiling crypto-common v0.1.7
+   Compiling webpki-roots v1.0.12
+   Compiling ryu v1.0.23
+   Compiling serde_urlencoded v0.7.1
+   Compiling digest v0.10.7
+   Compiling tower-http v0.6.11
+   Compiling serde_json v1.0.154
+   Compiling http-body-util v0.1.5
+   Compiling base64 v0.22.1
+   Compiling cpufeatures v0.2.17
+   Compiling log v0.4.35
+   Compiling tokio-rustls v0.26.6
+   Compiling sha2 v0.10.9
+   Compiling hyper-rustls v0.27.10
+   Compiling reqwest v0.12.28
+   Compiling revoked-state v0.1.0 (/mnt/data/actor/REVOKED_RUST_RECOVERY_NETSTABLE/rust_state)
+warning: use of deprecated method `std::sync::atomic::Atomic::<usize>::fetch_update`: renamed to `try_update` for consistency
+  --> rust_state/src/bin/game_server_test.rs:20:78
+   |
+20 | fn reserve_bytes(counter:&AtomicUsize,bytes:usize,limit:usize)->bool{counter.fetch_update(Ordering::AcqRel,Ordering::Acquire,|n|n.ch...
+   |                                                                              ^^^^^^^^^^^^
+   |
+   = note: `#[warn(deprecated)]` on by default
+help: replace the use of the deprecated method
+   |
+20 - fn reserve_bytes(counter:&AtomicUsize,bytes:usize,limit:usize)->bool{counter.fetch_update(Ordering::AcqRel,Ordering::Acquire,|n|n.checked_add(bytes).filter(|v|*v<=limit)).is_ok()}
+20 + fn reserve_bytes(counter:&AtomicUsize,bytes:usize,limit:usize)->bool{counter.try_update(Ordering::AcqRel,Ordering::Acquire,|n|n.checked_add(bytes).filter(|v|*v<=limit)).is_ok()}
+   |
+
+warning: use of deprecated method `std::sync::atomic::Atomic::<usize>::fetch_update`: renamed to `try_update` for consistency
+  --> rust_state/src/bin/game_server_test.rs:31:31
+   |
+31 |   if optional{if self.pending.fetch_update(Ordering::AcqRel,Ordering::Acquire,|n|(n<OPTIONAL_BACKLOG).then_some(n+1)).is_err(){self....
+   |                               ^^^^^^^^^^^^
+   |
+help: replace the use of the deprecated method
+   |
+31 -   if optional{if self.pending.fetch_update(Ordering::AcqRel,Ordering::Acquire,|n|(n<OPTIONAL_BACKLOG).then_some(n+1)).is_err(){self.skipped.fetch_add(1,Ordering::Relaxed);return Ok(());}}else{self.pending.fetch_add(1,Ordering::AcqRel);}
+31 +   if optional{if self.pending.try_update(Ordering::AcqRel,Ordering::Acquire,|n|(n<OPTIONAL_BACKLOG).then_some(n+1)).is_err(){self.skipped.fetch_add(1,Ordering::Relaxed);return Ok(());}}else{self.pending.fetch_add(1,Ordering::AcqRel);}
+   |
+
+warning: method `bot_cmd` is never used
+   --> rust_state/src/bin/game_server_test.rs:182:5
+    |
+ 43 | impl Runtime{
+    | ------------ method in this implementation
+...
+182 |  fn bot_cmd(&mut self,p:&Peer,parts:&[&str],now:f64)->io::Result<String>{let owner=p.identity.id().to_ascii_uppercase();let ids:Vec...
+    |     ^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `revoked-state` (bin "game_server_test" test) generated 3 warnings (run `cargo fix --bin "game_server_test" -p revoked-state --tests` to apply 2 suggestions)
+warning: `revoked-state` (bin "game_server_test") generated 3 warnings (3 duplicates)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 27.02s
+     Running unittests src/lib.rs (/mnt/data/build/debug/build/revoked-access/5c50e33e03cbf784/out/revoked_access-5c50e33e03cbf784)
+
+running 1 test
+test tests::shared_pass_and_conflict ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/python_compat.rs (/mnt/data/build/debug/build/revoked-access/da60818cb45518e4/out/python_compat-da60818cb45518e4)
+
+running 1 test
+test rust_code_python_link_grant_and_revoke ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.95s
+
+     Running unittests src/lib.rs (/mnt/data/build/debug/build/revoked-core/1d716e201a93a009/out/revoked_core-1d716e201a93a009)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/transport_probe.rs (/mnt/data/build/debug/build/revoked-core/b0354c10dd1f147e/out/transport_probe-b0354c10dd1f147e)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/parity.rs (/mnt/data/build/debug/build/revoked-core/bdce5176e7a2fad7/out/parity-bdce5176e7a2fad7)
+
+running 7 tests
+test hashes ... ok
+test bad_inputs ... ok
+test codec_fixtures ... ok
+test wire_roundtrip ... ok
+test integers ... ok
+test visibility ... ok
+test heights ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/stage2.rs (/mnt/data/build/debug/build/revoked-core/c749c2aab57cbae8/out/stage2-c749c2aab57cbae8)
+
+running 5 tests
+test initial_queue_wire ... ok
+test craft_rate_fractional_interval ... ok
+test crafting_queue ... ok
+test framing ... ok
+test ping_parity ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (/mnt/data/build/debug/build/revoked-state/5536975599c23f83/out/revoked_state-5536975599c23f83)
+
+running 116 tests
+test admin_motion::tests::speed_parse ... ok
+test admin_motion::tests::flight_uses_stick_not_velocity ... ok
+test admin_motion::tests::flight_pitch_and_diagonal ... ok
+test building::map_tests::map_roundtrip ... ok
+test building::plan_override_tests::aliases_and_bounds ... ok
+test building::tests::alternate_foundation_keeps_chain ... ok
+test building::tests::collapse_chain_only_near_removed_foundation ... ok
+test building::pickup_parity_tests::hammer_pickup_owns_and_preserves_inventory ... ok
+test building::tests::decode_and_reject ... ok
+test building::deployable_tests::remaining_floor_preserves_box ... ok
+test building::tests::decay_collapse_removes_unsupported_survivor ... ok
+test building::world_damage_tests::piece_damage_persists_and_destroys ... ok
+test building::deployable_tests::settles_owned_box_without_losing_inventory ... ok
+test dev_roles::cleanup_tests::retired_commands_are_disabled ... ok
+test dev_roles::grant_tests::grant_revoke_persist_and_owner_only ... ok
+test dev_roles::mode_tests::invis_dev_only ... ok
+test dev_roles::mode_tests::toggle_syntax ... ok
+test dev_roles::movement_roles::dev_only ... ok
+test dev_roles::tests::role_permissions_and_persistence ... ok
+test game_clock::poll_tests::one_vote_per_account_and_one_poll_per_night ... ok
+test game_clock::tests::solo_clock ... ok
+test control::tests::local_status ... ok
+test gameplay::death_loot_once_tests::repeated_dead_loot_does_not_create_second_bag ... ok
+test gameplay::drop_lifecycle_tests::dead_loot_only_once ... ok
+test building::tests::upgrades_cost_cooldown_and_restore ... ok
+test gameplay::hotfix_tests::ready_preserves_learned_blueprints ... ok
+test gameplay::hotfix_tests::spear_can_harvest_carcass ... ok
+test building::tests::placement_atomic_restore ... ok
+test gameplay::game_charge_tests::virtual_charge_consumes_once_and_is_not_loot ... ok
+test gameplay::hq_ore_tests::hq_only_at_depletion_and_scaled ... ok
+test gameplay::hq_ore_tests::hq_overflow_preserved_and_nonmetal_excluded ... ok
+test gameplay::launch_kit_game_tests::spear_throw_consumes_once_and_creates_pickup ... ok
+test gameplay::lootfix_tests::external_drop_and_drag_conserve_items ... ok
+test gameplay::patrol_barrel_tests::patrol_retains_id_and_health ... ok
+test gameplay::patrol_barrel_tests::tools_break_barrel_without_duplicate_loot ... ok
+test gameplay::reduced_wildlife_tests::default_map_has_one_quarter_wildlife_and_all_crates ... ok
+test gameplay::wildlife_tests::wildlife_leaving_aoi_destroys_old_replica ... ok
+test gameplay::patrol_barrel_tests::wildlife_five_meter_reaction_and_small_steps ... ok
+test gameplay::wildlife_tests::wildlife_harvest_conserves_loot ... ok
+test gameplay::wildlife_tests::wildlife_death_and_respawn_once ... ok
+test inventory::armor_tests::equip_rules ... ok
+test inventory::dev_tests::original_item_arguments ... ok
+test inventory::integration_tests::original_catalog_and_queue ... ok
+test inventory::item_page_tests::all_original_items_resolve ... ok
+test inventory::tests::no_duplication_on_full ... ok
+test inventory::tests::split_and_merge ... ok
+test gameplay::worldfix_tests::barrel_damage_once_and_respawn ... ok
+test gameplay::world_rocket_tests::world_rocket_uses_selected_loaded_item ... ok
+test moderation::tests::original_duration_and_restore ... ok
+test native_collision::tests::actual_wall_blocks_both_directions_and_unknown_is_not_a_wall ... ok
+test native_collision::tests::closed_box_bidirectional_and_no_false_landing ... ok
+test native_collision::tests::loads_export ... ok
+test native_collision::tests::thin_wall_incremental_and_walk_around ... ok
+test network_wire::lock_indicator_tests::lock_indicator_after_mount_and_relock ... ok
+test network_wire::lock_spawn_regression::door_hidden_component_and_initial_lock ... ok
+test kits::tests::full_inventory_does_not_consume_kit ... ok
+test kits::tests::original_kits_and_persistence ... ok
+test network_wire::notice_tests::prefix_exact_and_sanitized ... ok
+test network_wire::lootfix_wire_tests::backpack_owner_initial_and_update ... ok
+test gameplay::worldfix_tests::every_animal_has_health_and_death_packet ... ok
+test network_wire::wildlife_hash_tests::keep_original_animation_hashes ... ok
+test network_wire::wildlife_transform_tests::transform_rpc_uses_existing_id_slot_and_full_snapshot ... ok
+test playfab::cache_tests::live_cache_scoped_and_validated ... ok
+test playfab::live_config_tests::validates_revision_and_capacity ... ok
+test playfab::retry_tests::bounded_retry ... ok
+test playfab::social_history_tests::bounded_history ... ok
+test playfab::stage12_tests::nickname_and_isolated_stats ... ok
+test playfab::tests::verified_identity ... ok
+test pvp::headbox_regression::only_headbox_two_doubles_game_damage ... ok
+test network_wire::sleeping_bag_wire_tests::arrays_match_solo_wire ... ok
+test replicas::backpack_replica_tests::backpack_destroy_and_reenter_exactly_once ... ok
+test replicas::deferred_tests::mount_refresh_waits_without_duplicate_spawn ... ok
+test replicas::refresh_tests::forgotten_entity_respawns_once ... ok
+test replicas::tests::rejected_or_stale_plan_not_committed ... ok
+test replicas::tests::stable_entity_never_respawned_for_motion ... ok
+test session::chat_priority_tests::preserve_chat_and_command_order ... ok
+test session::launch_tests::decodes_original_launch ... ok
+test session::tests::character_reset_and_respawn_commands ... ok
+test session::tests::command_checks ... ok
+test session::tests::external_drop_decodes ... ok
+test session::tests::login_version ... ok
+test session::tests::movement_decode ... ok
+test settings::tests::roles ... ok
+test settings::tests::schedule ... ok
+test social::tests::private_presence ... ok
+test spawns::tests::add_replace_delete_and_reload ... ok
+test spawns::tests::invalid_and_failed_write_preserve_memory ... ok
+test network_wire::lootfix_wire_tests::fixed_level_has_no_next_level_transition ... ok
+test special::chat_storage_tests::crate_edits_restore_stable_indices ... ok
+test special::chat_storage_tests::full_inventory_and_readonly_crate ... ok
+test special::chat_storage_tests::nearest_recycler_delete_preserves_contents ... ok
+test special::chat_storage_tests::partial_put_take_and_no_loss ... ok
+test network_wire::player_death_regression::death_state_matches_python ... ok
+test special::backpack_tests::backpack_slots_and_snapshot ... ok
+test pvp::python_balance_tests::original_supported_weapon_damage ... ok
+test special::rate_regressions::fixed_crate_rows_scale ... ok
+test static_scene::ladder_tests::ladder_geometry_is_local ... ok
+test static_scene::manual_tests::persistence_and_shape ... ok
+test static_scene::tests::bidirectional_and_escape ... ok
+test store::tests::corrupt_is_not_empty ... ok
+test store::tests::preserve_data ... ok
+test teams::tests::invite_expiry_and_leader ... ok
+test test_saves::shared_tests::shared_snapshot_keeps_revision_and_format ... ok
+test vehicle::falls_and_stops ... ok
+test vehicle::tests::decode_vehicle ... ok
+test special::empty_backpack_save_tests::empty_backpack_never_saved_or_restored ... ok
+test special::rate_regressions::furnace_rate ... ok
+test world::tests::invalid_position_unchanged ... ok
+test world::tests::limit_and_boundary ... ok
+test world::tests::movement_retains_identity ... ok
+test world::tests::timers_ignore_old_events ... ok
+test world_save::tests::fallback_keeps_primary ... ok
+test world_save::tests::preserves_backpack_and_unknown_fields ... ok
+test special::rate_regressions::quarry_rate_fuel_and_restore ... ok
+test virtual_shop::catalog_regression::original_coin_store_packs ... ok
+test virtual_shop::parity_tests::default_catalog_and_atomic_purchase ... ok
+
+test result: ok. 116 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.87s
+
+     Running unittests src/bin/game_server_test.rs (/mnt/data/build/debug/build/revoked-state/32b737babb71a5cb/out/game_server_test-32b737babb71a5cb)
+
+running 7 tests
+test byte_budget_tests::byte_reservation_is_bounded ... ok
+test byte_budget_tests::optional_bytes_do_not_consume_reliable_reserve ... ok
+test object_lifecycle_tests::destroy_only_once_and_only_for_known_observer ... ok
+test object_lifecycle_tests::hide_reenter_and_world_proxy_traffic ... ok
+test object_lifecycle_tests::late_player_rpc_cannot_resurrect_retired_identity ... ok
+test network_pressure_tests::motion_cannot_fill_reliable_queue ... ok
+test fanout_pressure_tests::eighty_independent_queues_preserve_reliable_order ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running unittests src/bin/gameplay_audit.rs (/mnt/data/build/debug/build/revoked-state/65b627d2d7ece30d/out/gameplay_audit-65b627d2d7ece30d)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/state_audit.rs (/mnt/data/build/debug/build/revoked-state/981a85c89b7bffef/out/state_audit-981a85c89b7bffef)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/world_audit.rs (/mnt/data/build/debug/build/revoked-state/064cbbd5ce52abe9/out/world_audit-064cbbd5ce52abe9)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/gameplay_stage5.rs (/mnt/data/build/debug/build/revoked-state/cce58d8bbdb3a1a6/out/gameplay_stage5-cce58d8bbdb3a1a6)
+
+running 5 tests
+test ore_fraction_and_rate ... ok
+test craft_skin_survives_queue_and_save ... ok
+test local_loop ... ok
+test research_cost_prerequisite_persistence ... ok
+test starter_spawn_wire ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+
+     Running tests/interaction.rs (/mnt/data/build/debug/build/revoked-state/54b581e0a052713a/out/interaction-54b581e0a052713a)
+
+running 10 tests
+test cupboard_empty_building_and_furniture_not_charged ... ok
+test cupboard_and_list ... ok
+test cupboard_uses_shifted_component_not_building_piece ... ok
+test cupboard_upkeep_source_rate_and_hud ... ok
+test manual_safe_zone_persists_and_deletes ... ok
+test game_pvp_input ... ok
+test pvp_positive_damage_not_just_packet_decoding ... ok
+test removed_piece_death_rpc_matches_prefab ... ok
+test door_lock_and_restore ... ok
+test protected_structure_decay_and_restore ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.66s
+
+     Running tests/loot_sync_regression.rs (/mnt/data/build/debug/build/revoked-state/9538ff0ae06754ba/out/loot_sync_regression-9538ff0ae06754ba)
+
+running 3 tests
+test chat_preserves_long_unicode_and_repetitions ... ok
+test cupboard_rejected_transfer_and_upkeep_refresh_conserve_items ... ok
+test occupied_backpack_survives_open_close_and_partial_loot ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
+     Running tests/network_stage6.rs (/mnt/data/build/debug/build/revoked-state/ae45cb943f4281bf/out/network_stage6-ae45cb943f4281bf)
+
+running 3 tests
+test personal_inventory_no_dup ... ok
+test all_resources_encode ... ok
+test original_wire ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+
+     Running tests/pickup_stage11.rs (/mnt/data/build/debug/build/revoked-state/d7d1f47e05d51a33/out/pickup_stage11-d7d1f47e05d51a33)
+
+running 5 tests
+test original_command_formats ... ok
+test partial_pickup_replica_order_and_no_dup ... ok
+test out_of_reach_and_expiry ... ok
+test look_angle_decode_and_relay ... ok
+test drop_pickup_preserves_attributes_and_rejects_repeat ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+
+     Running tests/recovery.rs (/mnt/data/build/debug/build/revoked-state/ba5dfeaa2261cdf3/out/recovery-ba5dfeaa2261cdf3)
+
+running 6 tests
+test recovery_console_and_aim_decode ... ok
+test solo_placement_client_snapped_height_and_resource_cost ... ok
+test normal_sprint_burst_and_small_ground_mismatch ... ok
+test item_property_not_replacement ... ok
+test static_atlas_and_batched_move ... ok
+test solo_placement_workbench_and_deployables_roundtrip ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+
+     Running tests/recovery_lifecycle.rs (/mnt/data/build/debug/build/revoked-state/b95118096201d54b/out/recovery_lifecycle-b95118096201d54b)
+
+running 9 tests
+test diagnostic_player_list_component ... ok
+test respawn_and_info_protocol ... ok
+test dev_place_and_upgrade ... ok
+test seat_and_legacy_packets ... ok
+test dev_respawn_preserves_live_inventory ... ok
+test selected_game_item_refill_is_atomic ... ok
+test parked_transport_and_seat_packets ... ok
+test respawn_owner_and_state ... ok
+test virtual_store_trusted_catalog ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s
+
+     Running tests/runtime_smoke.rs (/mnt/data/build/debug/build/revoked-state/6a9a6c89f77e7cbf/out/runtime_smoke-6a9a6c89f77e7cbf)
+
+running 2 tests

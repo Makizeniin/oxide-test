@@ -1,0 +1,9 @@
+avis.jks
+*.jks
+*.apk
+*.idsig
+target/
+.env
+tex/
+tex_small*
+REVOKED_8877_SMOOTH_AC_SOURCE/target/

@@ -1,0 +1,14 @@
+use crate::{inventory::{self,Catalog},gameplay::Player};
+use serde::Deserialize;use std::{collections::BTreeMap,io,path::Path};
+#[derive(Deserialize)]pub struct Pack{pub amount:u32,pub price:u32}
+#[derive(Default)]pub struct Shop(BTreeMap<String,Pack>);
+fn bad(s:&str)->io::Error{io::Error::other(s)}
+impl Shop{pub fn open(path:&Path,cat:&Catalog)->io::Result<Self>{let data=match std::fs::read(path){Ok(v)=>v,Err(e) if e.kind()==io::ErrorKind::NotFound=>include_bytes!("../../01_SURVIVAL_1X_7778/virtual_shop.example.json").to_vec(),Err(e)=>return Err(e)};let packs:BTreeMap<String,Pack>=serde_json::from_slice(&data).map_err(io::Error::other)?;if packs.len()>128||packs.iter().any(|(name,p)|!cat.items.contains_key(name)||!(1..=10000).contains(&p.amount)||!(1..=1_000_000).contains(&p.price)){return Err(bad("invalid virtual shop catalog"));}Ok(Self(packs))}
+ pub fn describe(&self)->String{self.0.iter().map(|(n,p)|format!("{n} x{} = {} монет",p.amount,p.price)).collect::<Vec<_>>().join(" | ")}
+ pub fn canonical<'a>(&self,cat:&'a Catalog,name:&str)->Option<&'a str>{let n=match name.to_ascii_lowercase().as_str(){"wood"=>"log","stones"=>"stone","metal.fragments"=>"metal.fragment","animal.fat"=>"fat.animal",_=>name};cat.resolve_item(n)}
+ pub fn price(&self,name:&str)->Option<u32>{self.0.get(name).map(|p|p.price)}
+ pub fn buy(&self,p:&mut Player,cat:&Catalog,name:&str,claimed:u32)->io::Result<()>{let pack=self.0.get(name).ok_or_else(||bad("pack not configured"))?;if claimed!=pack.price||p.coins<pack.price{return Err(bad("price or balance"));}let item=cat.item(name,pack.amount,-1).ok_or_else(||bad("item"))?;inventory::give(&mut p.slots,cat,&item,true).map_err(|_|bad("inventory full"))?;p.coins-=pack.price;Ok(())}}
+
+#[cfg(test)] mod parity_tests{use super::*;#[test]fn default_catalog_and_atomic_purchase(){let root=Path::new(env!("CARGO_MANIFEST_DIR")).join("..");let g=crate::gameplay::Game::open(&root).unwrap();let mut p=g.spawn_local(1,0,0.).unwrap();p.slots.clear();let price=g.shop.price("log").unwrap();p.coins=price;let old=p.slots.clone();assert!(g.shop.buy(&mut p,&g.catalog,"log",price+1).is_err());assert_eq!(p.slots,old);assert_eq!(p.coins,price);g.shop.buy(&mut p,&g.catalog,"log",price).unwrap();assert_eq!(p.coins,0);assert_eq!(p.slots.values().map(|i|i.amount).sum::<u32>(),500);}}
+
+#[cfg(test)] mod catalog_regression{use super::*;#[test]fn original_coin_store_packs(){let root=Path::new(env!("CARGO_MANIFEST_DIR")).join("..");let g=crate::gameplay::Game::open(&root).unwrap();assert!(g.shop.0.len()>=70);let mut p=g.spawn_local(1,0,0.).unwrap();p.slots.clear();p.coins=10;let name=g.shop.canonical(&g.catalog,"metal.fragments").unwrap();g.shop.buy(&mut p,&g.catalog,name,10).unwrap();assert_eq!(p.coins,0);assert_eq!(p.slots.values().map(|i|i.amount).sum::<u32>(),150);}}

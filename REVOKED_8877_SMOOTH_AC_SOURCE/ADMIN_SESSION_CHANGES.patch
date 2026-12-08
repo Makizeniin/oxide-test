@@ -1,0 +1,65 @@
+--- a/rust_state/src/bin/game_server_test.rs
++++ b/rust_state/src/bin/game_server_test.rs
+@@ -119,17 +119,26 @@
+  }
+  fn apk_proof_valid(proof:&str)->bool{proof.len()==64&&proof.bytes().all(|b|b.is_ascii_digit()||(b'a'..=b'f').contains(&b))}
+  fn apk_proof_matches(stored:Option<&(String,f64)>,given:&str,now:f64)->bool{Self::apk_proof_valid(given)&&stored.is_some_and(|(value,expires)|now<*expires&&value.len()==given.len()&&value.bytes().zip(given.bytes()).fold(0u8,|d,(a,b)|d|(a^b))==0)}
++ fn apk_renew_proof(stored:Option<&mut (String,f64)>,given:&str,now:f64)->bool{
++  if !Self::apk_proof_matches(stored.as_deref(),given,now){return false;}
++  if let Some((_,expires))=stored{*expires=now+300.;true}else{false}
++ }
+  fn apk_admin(&mut self,v:serde_json::Value,now:f64)->io::Result<serde_json::Value>{
+   use serde_json::json;
+   let account=v.get("account").and_then(|x|x.as_str()).ok_or_else(||error("account required"))?;
+   let op=v.get("op").and_then(|x|x.as_str()).ok_or_else(||error("operation required"))?;
+-  let id=self.peers.iter().find(|(_,p)|p.initialized&&p.kick_at.is_none()&&p.identity.id().eq_ignore_ascii_case(account)&&self.can_cmd(p,"help")).map(|(&id,_)|id).ok_or_else(||error("Войдите в игру с привязанным аккаунтом администратора"))?;
++  let local_net=v.get("net_id").and_then(|x|x.as_u64());
++  let game=v.get("game_proof").is_some();
++  let id=self.peers.iter().find(|(_,p)|p.initialized&&p.kick_at.is_none()&&p.identity.id().eq_ignore_ascii_case(account)&&self.can_cmd(p,"help")&&(!game||local_net==Some(u64::from(p.player.id)))).map(|(&id,_)|id).ok_or_else(||error("Войдите в игру с привязанным аккаунтом администратора"))?;
+   let allowed=["tp","tphere","kick","ban","unban","mute","unmute","banlist","day","night","save","heal","give","items","fly","noclip","speed","invis","kitpvp","clearcopters"];
+   let actor=&self.peers[&id];
+-  let local_net=v.get("net_id").and_then(|x|x.as_u64());
+   if v.get("net_id").is_some()&&local_net!=Some(u64::from(actor.player.id)){return Err(error("Локальный персонаж не совпадает с игровой сессией"));}
+-  let game=v.get("game_proof").is_some();
+-  if game {let proof=v.get("game_proof").and_then(|x|x.as_str()).ok_or_else(||error("invalid game proof"))?;if local_net!=Some(u64::from(actor.player.id))||!self.is_dev(actor.identity.id())||!Self::apk_proof_matches(actor.apk_proof.as_ref(),proof,now){return Err(error("Игровая сессия не подтверждена"));}}
++  if game {
++   let proof=v.get("game_proof").and_then(|x|x.as_str()).ok_or_else(||error("invalid game proof"))?;
++   if local_net!=Some(u64::from(actor.player.id))||!self.is_admin(actor.identity.id()){return Err(error("Игровая сессия не подтверждена"));}
++   // Refresh only an already authenticated, currently authorized game session.
++   if !Self::apk_renew_proof(self.peers.get_mut(&id).and_then(|p|p.apk_proof.as_mut()),proof,now){return Err(error("Игровая сессия не подтверждена"));}
++  }
+   if op=="logout"&&game{self.peers.get_mut(&id).ok_or_else(||error("Сессия завершена"))?.apk_proof=None;return Ok(json!({"ok":true,"message":"Вы вышли"}));}
+   if op=="players"{let p=&self.peers[&id];let observe=local_net.is_some()&&self.is_admin(p.identity.id())&&self.can_cmd(p,"tp");return Ok(json!({"ok":true,"actor":id,"actor_account":p.identity.id(),"actor_name":p.identity.name(),"observer":observe,"fly":p.motion.fly,"noclip":p.motion.noclip,"speed":p.motion.speed,"invisible":p.invisible,"permissions":allowed.iter().filter(|c|self.can_cmd(p,c)).copied().collect::<Vec<_>>(),"players":self.peers.values().filter(|q|q.initialized&&q.kick_at.is_none()).map(|q|{let mut row=json!({"id":q.player.id,"name":q.identity.name()});if observe{row["position"]=json!(q.player.position);}row}).collect::<Vec<_>>()}));}
+   if !allowed.contains(&op)||!self.can_cmd(&self.peers[&id],op){return Err(error("Нет прав на это действие"));}
+@@ -412,7 +421,7 @@
+    if clean.starts_with('/') {
+     if !p.initialized{eprintln!("CHAT_REJECT seq={seq} reason=command_not_initialized");return Ok(());}eprintln!("CHAT_COMMAND seq={seq} sender={}",p.player.id);let mut parts:Vec<_>=clean[1..].split_whitespace().collect();let lower=parts.first().map(|s|s.to_lowercase()).unwrap_or_default();if !parts.is_empty(){parts[0]=&lower;}
+     if parts.first().copied()==Some("apkproof"){
+-      if self.is_dev(p.identity.id())&&!p.ac_normal&&p.kick_at.is_none(){if let [_,digest]=parts.as_slice(){if Self::apk_proof_valid(digest){p.apk_proof=Some(((*digest).to_owned(),now+120.));}}}
++      if self.is_admin(p.identity.id())&&self.can_cmd(p,"help")&&!p.ac_normal&&p.kick_at.is_none(){if let [_,digest]=parts.as_slice(){if Self::apk_proof_valid(digest){p.apk_proof=Some(((*digest).to_owned(),now+300.));}}}
+       return Ok(());
+     }
+     if matches!(parts.first().copied(),Some("shop"|"buy"|"balance")){if !p.initialized||p.player.health<=0.||p.invisible||p.motion.active(){return Ok(());}let old=p.player.slots.clone();let answer=match parts.as_slice(){["shop"]=>format!("Баланс: {} | {} | /buy <предмет>",p.player.coins,self.game.shop.describe()),["balance"]=>format!("Баланс: {} монет",p.player.coins),["buy",name]=>{let name=self.game.shop.canonical(&self.game.catalog,name).unwrap_or(name).to_string();match self.game.shop.price(&name){Some(price)=>match self.game.shop.buy(&mut p.player,&self.game.catalog,&name,price){Ok(())=>{self.saves.capture(p.identity.id(),&p.player,now)?;format!("Куплено: {name}; баланс {}",p.player.coins)},Err(e)=>e.to_string()},None=>"Предмет отсутствует в магазине".into()}},_=>"/shop /buy <предмет> /balance".into()};let mut msgs=self.wire.slot_delta(p.player.id,&old,&p.player.slots)?;msgs.push(self.wire.balance(&p.player)?);msgs.push(self.wire.server_chat(p.player.id,&answer)?);return p.out.send(msgs,now);}
+@@ -829,3 +838,22 @@
+ #[cfg(test)]mod restored_apk_proof_tests{use super::*;#[test]fn valid_session_digest(){let d="a".repeat(64);let v=(d.clone(),120.);assert!(Runtime::apk_proof_matches(Some(&v),&d,1.));assert!(!Runtime::apk_proof_matches(Some(&v),&d,120.));assert!(!Runtime::apk_proof_matches(None,&d,1.));assert!(!Runtime::apk_proof_matches(Some(&v),&"b".repeat(64),1.));assert!(!Runtime::apk_proof_valid(&"A".repeat(64)));assert!(!Runtime::apk_proof_valid("abc"));}}
+ 
+ #[cfg(test)]mod scoped_players_tests{use super::*;#[test]fn out_of_scope_retires_and_reentry_admits_once(){let mut known=BTreeSet::new();let mut life=WireLife::default();let spawn=wire::message("Mirror.SpawnMessage",&wire::varuint(2));let destroy=network_wire::remove(2,true);for _ in 0..5{let next=player_scope(1,[0.;3],&[(1,[0.;3]),(2,[100.,0.,0.])],&known);assert_eq!(next.difference(&known).copied().collect::<Vec<_>>(),vec![2]);assert!(life.allow(&spawn));known=next;assert_eq!(player_scope(1,[0.;3],&[(2,[149.,0.,0.])],&known),known);let next=player_scope(1,[0.;3],&[(2,[151.,0.,0.])],&known);assert!(next.is_empty());assert!(life.allow(&destroy));assert!(!life.allow(&destroy));known=next;assert!(player_scope(1,[0.;3],&[(2,[149.,0.,0.])],&known).is_empty());}}}
++
++#[cfg(test)] mod apk_session_renewal_tests {
++ use super::*;
++ #[test] fn active_session_survives_initial_expiry(){
++  let proof="a".repeat(64);let mut stored=(proof.clone(),300.);
++  assert!(Runtime::apk_renew_proof(Some(&mut stored),&proof,299.));
++  assert_eq!(stored.1,599.);
++  assert!(Runtime::apk_renew_proof(Some(&mut stored),&proof,350.));
++  assert_eq!(stored.1,650.);
++ }
++ #[test] fn bad_or_expired_proof_never_renews(){
++  let proof="a".repeat(64);let mut stored=(proof.clone(),300.);
++  assert!(!Runtime::apk_renew_proof(Some(&mut stored),&"b".repeat(64),10.));
++  assert_eq!(stored.1,300.);
++  assert!(!Runtime::apk_renew_proof(Some(&mut stored),&proof,300.));
++  assert_eq!(stored.1,300.);
++  assert!(!Runtime::apk_renew_proof(None,&proof,1.));
++ }
++}

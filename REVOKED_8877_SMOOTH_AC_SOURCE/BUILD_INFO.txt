@@ -1,0 +1,6 @@
+REVOKED 17735E clean instance, ADMIN SESSION STRICT AC, 8877
+Linux x64 static PIE, fast-release, Rust 1.100.1
+b869bb4e98c8f61eec94e315687169fa4dfaea73b105809ea2f834533e81bb79  target/release/game_server_test
+Rust library: 151 passed; binary: 14 passed; Python: 19 passed.
+Local empty instance: control status ok, 0 online, capacity 80, 4168 entities, no backpacks, rate 1.
+Live PlayFab/Telegram credentials and Unity client not used in tests.

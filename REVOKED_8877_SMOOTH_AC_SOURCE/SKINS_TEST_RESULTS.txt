@@ -1,0 +1,10 @@
+Build:
+    Finished `fast-release` profile [unoptimized] target(s) in 47.91s
+target/release/game_server_test: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), static-pie linked, for GNU/Linux 3.2.0, BuildID[sha1]=39d9d4dc928c2b08205b1685139c832e1f0b0d71, not stripped
+Tests:
+test building::skin_port_tests::skin_door_roundtrip_and_pickup ... ok
+test building::skin_port_tests::skin_station_roundtrip_and_pickup ... ok
+test building::skin_port_tests::skin_denied_and_legacy_save ... ok
+test result: ok. 130 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.76s
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+Installer: bash -n; predecessor SHA256 added. Real VPS not tested.

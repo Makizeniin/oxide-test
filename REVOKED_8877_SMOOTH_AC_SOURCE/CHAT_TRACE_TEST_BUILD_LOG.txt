@@ -1,0 +1,219 @@
+warning: dropping unsupported crate type `cdylib` for target `x86_64-unknown-linux-gnu`
+
+warning: `revoked-core` (lib) generated 1 warning
+   Compiling revoked-state v0.1.0 (/mnt/data/hpfix/REVOKED_RUST_RECOVERY_NATIVEGUARD/rust_state)
+warning: use of deprecated method `std::sync::atomic::Atomic::<usize>::fetch_update`: renamed to `try_update` for consistency
+  --> rust_state/src/bin/game_server_test.rs:23:78
+   |
+23 | fn reserve_bytes(counter:&AtomicUsize,bytes:usize,limit:usize)->bool{counter.fetch_update(Ordering::AcqRel,Ordering::Acquire,|n|n.ch...
+   |                                                                              ^^^^^^^^^^^^
+   |
+   = note: `#[warn(deprecated)]` on by default
+help: replace the use of the deprecated method
+   |
+23 - fn reserve_bytes(counter:&AtomicUsize,bytes:usize,limit:usize)->bool{counter.fetch_update(Ordering::AcqRel,Ordering::Acquire,|n|n.checked_add(bytes).filter(|v|*v<=limit)).is_ok()}
+23 + fn reserve_bytes(counter:&AtomicUsize,bytes:usize,limit:usize)->bool{counter.try_update(Ordering::AcqRel,Ordering::Acquire,|n|n.checked_add(bytes).filter(|v|*v<=limit)).is_ok()}
+   |
+
+warning: use of deprecated method `std::sync::atomic::Atomic::<usize>::fetch_update`: renamed to `try_update` for consistency
+  --> rust_state/src/bin/game_server_test.rs:35:31
+   |
+35 |   if optional{if self.pending.fetch_update(Ordering::AcqRel,Ordering::Acquire,|n|(n<OPTIONAL_BACKLOG).then_some(n+1)).is_err(){self....
+   |                               ^^^^^^^^^^^^
+   |
+help: replace the use of the deprecated method
+   |
+35 -   if optional{if self.pending.fetch_update(Ordering::AcqRel,Ordering::Acquire,|n|(n<OPTIONAL_BACKLOG).then_some(n+1)).is_err(){self.skipped.fetch_add(1,Ordering::Relaxed);return Ok(());}}else{self.pending.fetch_add(1,Ordering::AcqRel);}
+35 +   if optional{if self.pending.try_update(Ordering::AcqRel,Ordering::Acquire,|n|(n<OPTIONAL_BACKLOG).then_some(n+1)).is_err(){self.skipped.fetch_add(1,Ordering::Relaxed);return Ok(());}}else{self.pending.fetch_add(1,Ordering::AcqRel);}
+   |
+
+warning: method `bot_cmd` is never used
+   --> rust_state/src/bin/game_server_test.rs:190:5
+    |
+ 48 | impl Runtime{
+    | ------------ method in this implementation
+...
+190 |  fn bot_cmd(&mut self,p:&Peer,parts:&[&str],now:f64)->io::Result<String>{let owner=p.identity.id().to_ascii_uppercase();let ids:Vec...
+    |     ^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `revoked-state` (bin "game_server_test" test) generated 3 warnings (run `cargo fix --bin "game_server_test" -p revoked-state --tests` to apply 2 suggestions)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.91s
+     Running unittests src/bin/game_server_test.rs (/mnt/data/build/x86_64-unknown-linux-gnu/debug/build/revoked-state/c99dc074a8522298/out/game_server_test-c99dc074a8522298)
+
+running 1 test
+test python_chat_delivery_tests::duplicate_chat_priority_after_spawn ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.00s
+
+   Compiling libc v0.2.191
+   Compiling cfg-if v1.0.5
+   Compiling stable_deref_trait v1.2.1
+   Compiling zerofrom v0.1.8
+   Compiling once_cell v1.21.4
+   Compiling pin-project-lite v0.2.18
+   Compiling yoke v0.8.4
+   Compiling smallvec v1.16.6
+   Compiling bytes v1.12.2
+   Compiling zerovec v0.11.9
+   Compiling itoa v1.0.19
+   Compiling futures-core v0.3.34
+   Compiling writeable v0.6.4
+   Compiling utf_types v1.0.0
+   Compiling tinystr v0.8.5
+   Compiling litemap v0.8.3
+   Compiling utf8_iter v1.1.0
+   Compiling potential_utf v0.1.6
+   Compiling zerotrie v0.2.5
+   Compiling mio v1.2.5
+   Compiling socket2 v0.6.5
+   Compiling icu_locale_core v2.4.0
+   Compiling icu_collections v2.4.0
+   Compiling tokio v1.54.1
+   Compiling http v1.5.0
+   Compiling memchr v2.8.3
+   Compiling icu_provider v2.4.0
+   Compiling zeroize v1.9.2
+   Compiling futures-sink v0.3.34
+   Compiling percent-encoding v2.3.2
+   Compiling rustls-pki-types v1.16.0
+   Compiling http-body v1.1.0
+   Compiling icu_normalizer_data v2.4.0
+   Compiling icu_properties_data v2.4.0
+   Compiling getrandom v0.2.17
+   Compiling futures-task v0.3.34
+   Compiling untrusted v0.9.0
+   Compiling futures-io v0.3.34
+   Compiling slab v0.4.12
+   Compiling bitflags v2.13.2
+   Compiling ring v0.17.14
+   Compiling futures-util v0.3.34
+   Compiling icu_properties v2.4.0
+   Compiling icu_normalizer v2.4.0
+   Compiling zerocopy v0.8.66
+   Compiling try-lock v0.2.5
+   Compiling tower-service v0.3.3
+   Compiling typenum v1.20.1
+   Compiling want v0.3.2
+   Compiling idna_adapter v1.2.2
+   Compiling rustls-webpki v0.103.17
+   Compiling generic-array v0.14.7
+   Compiling httparse v1.10.1
+   Compiling serde_core v1.0.229
+   Compiling form_urlencoded v1.2.3
+   Compiling tracing-core v0.1.36
+   Compiling atomic-waker v1.1.2
+   Compiling subtle v2.6.1
+   Compiling rustls v0.23.46
+   Compiling tracing v0.1.44
+   Compiling hyper v1.13.0
+   Compiling ahash v0.8.15
+   Compiling idna v1.1.0
+   Compiling futures-channel v0.3.34
+   Compiling hashbrown v0.14.5
+   Compiling sync_wrapper v1.0.2
+   Compiling ipnet v2.12.2
+   Compiling base64 v0.23.1
+   Compiling tower-layer v0.3.3
+   Compiling hashlink v0.9.1
+   Compiling tower v0.5.3
+   Compiling hyper-util v0.1.21
+   Compiling serde v1.0.229
+   Compiling url v2.5.9
+   Compiling libsqlite3-sys v0.30.1
+   Compiling zmij v1.0.23
+   Compiling tokio-rustls v0.26.6
+   Compiling block-buffer v0.10.4
+   Compiling crypto-common v0.1.7
+   Compiling webpki-roots v1.0.12
+   Compiling fallible-streaming-iterator v0.1.9
+   Compiling linux-raw-sys v0.12.1
+   Compiling fallible-iterator v0.3.0
+   Compiling ryu v1.0.23
+   Compiling rustix v1.1.6
+   Compiling rusqlite v0.32.1
+   Compiling serde_urlencoded v0.7.1
+   Compiling hyper-rustls v0.27.10
+   Compiling digest v0.10.7
+   Compiling serde_json v1.0.154
+   Compiling tower-http v0.6.11
+   Compiling getrandom v0.4.3
+   Compiling http-body-util v0.1.5
+   Compiling cpufeatures v0.2.17
+   Compiling fastrand v2.5.0
+   Compiling base64 v0.22.1
+   Compiling log v0.4.35
+   Compiling tempfile v3.27.0
+   Compiling reqwest v0.12.28
+   Compiling sha2 v0.10.9
+   Compiling revoked-access v0.1.0 (/mnt/data/hpfix/REVOKED_RUST_RECOVERY_NATIVEGUARD/rust_access)
+warning: dropping unsupported crate type `cdylib` for target `x86_64-unknown-linux-gnu`
+
+warning: `revoked-core` (lib) generated 1 warning
+   Compiling revoked-state v0.1.0 (/mnt/data/hpfix/REVOKED_RUST_RECOVERY_NATIVEGUARD/rust_state)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 23.47s
+     Running unittests src/lib.rs (/mnt/data/build/x86_64-unknown-linux-gnu/debug/build/revoked-state/e930c5b209d08d57/out/revoked_state-e930c5b209d08d57)
+
+running 1 test
+test network_wire::python_lock_visual_regression::actual_state_and_original_visual_hashes ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 121 filtered out; finished in 0.05s
+
+warning: dropping unsupported crate type `cdylib` for target `x86_64-unknown-linux-gnu`
+
+warning: `revoked-core` (lib) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.07s
+     Running unittests src/lib.rs (/mnt/data/build/x86_64-unknown-linux-gnu/debug/build/revoked-state/e930c5b209d08d57/out/revoked_state-e930c5b209d08d57)
+
+running 4 tests
+test gameplay::item_hp_regression::item_hp_regression_tool_balance ... ok
+test gameplay::item_hp_regression::item_hp_regression_wall_surface ... ok
+test gameplay::item_hp_regression::item_hp_regression_deployable_damage_persist_and_spill ... ok
+test gameplay::item_hp_regression::item_hp_regression_reconnect_and_heal ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 118 filtered out; finished in 0.25s
+
+warning: dropping unsupported crate type `cdylib` for target `x86_64-unknown-linux-gnu`
+
+warning: `revoked-core` (lib) generated 1 warning
+   Compiling revoked-state v0.1.0 (/mnt/data/hpfix/REVOKED_RUST_RECOVERY_NATIVEGUARD/rust_state)
+warning: use of deprecated method `std::sync::atomic::Atomic::<usize>::fetch_update`: renamed to `try_update` for consistency
+  --> rust_state/src/bin/game_server_test.rs:23:78
+   |
+23 | fn reserve_bytes(counter:&AtomicUsize,bytes:usize,limit:usize)->bool{counter.fetch_update(Ordering::AcqRel,Ordering::Acquire,|n|n.ch...
+   |                                                                              ^^^^^^^^^^^^
+   |
+   = note: `#[warn(deprecated)]` on by default
+help: replace the use of the deprecated method
+   |
+23 - fn reserve_bytes(counter:&AtomicUsize,bytes:usize,limit:usize)->bool{counter.fetch_update(Ordering::AcqRel,Ordering::Acquire,|n|n.checked_add(bytes).filter(|v|*v<=limit)).is_ok()}
+23 + fn reserve_bytes(counter:&AtomicUsize,bytes:usize,limit:usize)->bool{counter.try_update(Ordering::AcqRel,Ordering::Acquire,|n|n.checked_add(bytes).filter(|v|*v<=limit)).is_ok()}
+   |
+
+warning: use of deprecated method `std::sync::atomic::Atomic::<usize>::fetch_update`: renamed to `try_update` for consistency
+  --> rust_state/src/bin/game_server_test.rs:35:31
+   |
+35 |   if optional{if self.pending.fetch_update(Ordering::AcqRel,Ordering::Acquire,|n|(n<OPTIONAL_BACKLOG).then_some(n+1)).is_err(){self....
+   |                               ^^^^^^^^^^^^
+   |
+help: replace the use of the deprecated method
+   |
+35 -   if optional{if self.pending.fetch_update(Ordering::AcqRel,Ordering::Acquire,|n|(n<OPTIONAL_BACKLOG).then_some(n+1)).is_err(){self.skipped.fetch_add(1,Ordering::Relaxed);return Ok(());}}else{self.pending.fetch_add(1,Ordering::AcqRel);}
+35 +   if optional{if self.pending.try_update(Ordering::AcqRel,Ordering::Acquire,|n|(n<OPTIONAL_BACKLOG).then_some(n+1)).is_err(){self.skipped.fetch_add(1,Ordering::Relaxed);return Ok(());}}else{self.pending.fetch_add(1,Ordering::AcqRel);}
+   |
+
+warning: method `bot_cmd` is never used
+   --> rust_state/src/bin/game_server_test.rs:190:5
+    |
+ 48 | impl Runtime{
+    | ------------ method in this implementation
+...
+190 |  fn bot_cmd(&mut self,p:&Peer,parts:&[&str],now:f64)->io::Result<String>{let owner=p.identity.id().to_ascii_uppercase();let ids:Vec...
+    |     ^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `revoked-state` (bin "game_server_test") generated 3 warnings (run `cargo fix --bin "game_server_test" -p revoked-state` to apply 2 suggestions)
+    Finished `fast-release` profile [unoptimized] target(s) in 5.39s
+target/release/game_server_test: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), static-pie linked, for GNU/Linux 3.2.0, BuildID[sha1]=6e41053fd8dd3b2e93a40d80dbc96fadc898e24e, not stripped

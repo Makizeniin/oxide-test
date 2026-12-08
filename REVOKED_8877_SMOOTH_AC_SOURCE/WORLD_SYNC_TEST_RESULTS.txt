@@ -1,0 +1,8 @@
+test result: ok. 139 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.11s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test building::loot_floor_regression::raised_foundation_and_upper_floor_use_real_surface ... ok
+test building::bag_spawn_regression::dead_loot_stays_above_foundation_edge_and_preserves_items ... ok
+test network_wire::destruction_grade_regression::stone_and_metal_grade_precedes_death_and_destroy ... ok
+test scoped_players_tests::out_of_scope_retires_and_reentry_admits_once ... ok
+    Finished `fast-release` profile [unoptimized] target(s) in 6.35s
+target/release/game_server_test: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), static-pie linked, for GNU/Linux 3.2.0, BuildID[sha1]=003ea39e0e9a8a60a2f619ce6b9fe572eff81186, not stripped

@@ -1,0 +1,5 @@
+Python chat and durability port (partial, based on ITEMS_HP).
+Reference: REVOKED_1X_SOLO_FULL, config.py STRUCT_MELEE, sess_2.py hit_structure/melee_target, sess_1.py send_chat, srv_3.py broadcast_chat.
+Game object durability: melee base uses original Python table; no grade-specific scaling; furnace and storage box types use 20 per accepted hit; other object-specific overrides follow source where supported. This replaces previous custom values. Existing world/HP and inventory persistence retained. Full damage/destruction parity (all kinds of attacks, natural crates, repairs, physics and timing) not completed.
+Chat: separate priority FIFO with spawn barrier and independent Pong; duplicate messages accepted. Existing moderation, sanitation and frame/memory bounds remain. Chat output has 2 MiB per-connection memory budget; stalled client may disconnect. No real game client test. Incoming commands still run on world owner thread.
+Tests: 4 item HP regressions + 1 chat duplicate/priority regression passed. Linux x64 static-pie build succeeded. No confirmation of mass disconnect resolution.

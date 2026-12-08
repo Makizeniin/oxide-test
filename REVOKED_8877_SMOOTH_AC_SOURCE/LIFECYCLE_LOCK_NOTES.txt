@@ -1,0 +1,8 @@
+LIFECYCLE_LOCK — update for NATIVEGUARD + HEARTBEAT
+
+1. Writer-owned registry of known network objects, suppress duplicate or unknown Destroy/Hide and RPC/state for retired player identities. No global lock.
+2. Last successful outbound traces include object net ID, RPC component, hash and message length (no payload).
+3. Lock indicator now receives RpcKeylock(bool) after Lock SyncVar and mount, and after temporary door unlock. Server-side access unchanged.
+4. No migration. Install with bash install.sh in extracted patch folder.
+
+Verification: cargo check and Linux x64 build passed. 178 tests passed before whole-workspace integration smoke timeout; additional actual TCP writer test passed. Short local pre-login smoke: 80 connections, 1600 verified pongs, 80 additional pongs, fragmented frame recovery, single malformed connection isolated. Actual authorized game clients and lock model indicators not verified. The initial trigger of mass disconnections remains unconfirmed; ObjectDestroyMessage (44385) is correlated with the observed cascade but may be its consequence.

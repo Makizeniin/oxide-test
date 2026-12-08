@@ -1,0 +1,4 @@
+test result: ok. 131 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.62s
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test special::vehicle_limits_tests::replacement_and_clear ... ok
+/tmp/skinwork/adminpro/pack/REVOKED_PRIME_PATCH/game_server_test: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), static-pie linked, for GNU/Linux 3.2.0, BuildID[sha1]=194e3df848b468c48e4d4be376bb6e1ffbf7c5e3, not stripped

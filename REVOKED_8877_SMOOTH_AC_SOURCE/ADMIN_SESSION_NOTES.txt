@@ -1,0 +1,8 @@
+REVOKED ADMIN SESSION — server-only update over PHYSICS SYNC (8877).
+
+- Auto game-session authentication now accepts DEV and Admin, not Moderator.
+- Successful matching proof refreshes its 300-second inactivity lease; invalid or expired proof does not.
+- Account and current local network ID must match. Existing per-command permissions remain in force.
+- The installer accepts the exact PHYSICS SYNC binary or this update, backs up the executable and API file, and checks the local control socket. It does not replace world/access data.
+- Client APK not modified. Visual panel stability and role admission on a live VPS are not verified.
+- Build: Linux x86_64 static PIE. Tests: 145 library and 14 binary passed; shell syntax checked. No live systemd installation test.
