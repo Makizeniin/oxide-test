@@ -14,11 +14,12 @@ impl Zones{
  pub fn remove_manual(&mut self,name:&str)->io::Result<()>{let mut next=self.1.clone();let old=next.len();next.retain(|z|z.name!=name);if old==next.len(){return Err(io::Error::other("manual safe zone not found"));}self.commit(next)}
  pub fn descriptions(&self)->Vec<String>{self.0.iter().chain(&self.1).map(|z|format!("{} {} ({:.0},{:.0}) r={:.0}",z.name,z.kind,z.center[0],z.center[1],z.radius)).collect()}
  pub fn crate_zone(&self,pos:[f64;3])->bool{self.0.iter().chain(&self.1).any(|z|matches!(z.kind.as_str(),"town"|"gas"|"radtown")&&(pos[0]-z.center[0]).hypot(pos[2]-z.center[1])<z.radius)}
- pub fn radiation(&self,pos:[f64;3])->f32{if self.0.iter().chain(&self.1).any(|z|z.kind=="radtown"&&(pos[0]-z.center[0]).hypot(pos[2]-z.center[1])<z.radius){25.}else{0.}}
+ pub fn radiation(&self,pos:[f64;3])->f32{/*RAD2*/let mut best=0f32;for z in self.0.iter().chain(&self.1){if z.kind=="radtown"{let d=(pos[0]-z.center[0]).hypot(pos[2]-z.center[1]);if d<z.radius{let k=(1.-d/z.radius) as f32;let v=25.*k.max(0.08);if v>best{best=v;}}}}best}
  pub fn safe(&self,pos:[f64;3])->bool{self.0.iter().chain(&self.1).any(|z|z.kind=="safe"&&(pos[0]-z.center[0]).hypot(pos[2]-z.center[1])<z.radius)}
 }
-pub fn protection(p:&Player)->(i64,f32){let mut armor=0f32;let mut rad=0f32;for (slot,base) in [(30,10.),(31,18.),(32,14.),(33,8.)]{if let Some(it)=p.slots.get(&slot){let factor=[("metal",1.6),("hazmat",1.4),("road",1.2),("wood",0.9),("leather",0.7),("cloth",0.5)].iter().find(|(k,_)|it.name.contains(k)).map(|(_,v)|*v).unwrap_or(1.);armor+=base*factor;if it.name=="hazmat"{rad=100.;}else if it.name.contains("hazmat"){rad+=25.;}}}(armor.min(85.).round() as i64,rad.min(100.))}
-pub fn radiation_step(poison:f32,level:f32,protection:f32)->f32{let effective=level*(1.-protection.clamp(0.,100.)/100.);if effective>0.{(poison+effective*0.5).min(100.)}else{(poison-3.).max(0.)}}
+pub fn protection(p:&Player)->(i64,f32,f32){let mut armor=0f32;let mut rad=0f32;let mut cold=0f32;for (slot,base) in [(30,10.),(31,18.),(32,14.),(33,8.)]{if let Some(it)=p.slots.get(&slot){let factor=[("metal",1.6),("hazmat",1.4),("road",1.2),("wood",0.9),("leather",0.7),("cloth",0.5)].iter().find(|(k,_)|it.name.contains(k)).map(|(_,v)|*v).unwrap_or(1.);armor+=base*factor;if it.name=="hazmat"{rad=100.;}else if it.name.contains("hazmat"){rad+=25.;}let cf=[("hazmat",1.4),("leather",1.3),("cloth",1.1),("wood",0.9),("metal",0.6),("road",0.6)].iter().find(|(k,_)|it.name.contains(k)).map(|(_,v)|*v).unwrap_or(0.8);cold+=base*cf;}}(armor.min(85.).round() as i64,rad.min(100.),cold.min(100.))}
+pub fn cold_protection(p:&Player)->f32{/*COLD_PROT*/let mut c=0f32;for (slot,base) in [(30,15.),(31,40.),(32,30.),(33,15.)]{if let Some(it)=p.slots.get(&slot){if it.name=="hazmat"{return 25.;}let f=[("leather",0.8),("santa",0.7),("elf",0.7),("witch",0.7),("bone",0.5),("wood",0.4),("road",0.3),("metal",0.2)].iter().find(|(k,_)|it.name.contains(k)).map(|(_,v)|*v).unwrap_or(0.3);c+=base*f;}}c.min(100.).round()}
+pub fn radiation_step(poison:f32,level:f32,protection:f32)->f32{let effective=level*(1.-protection.clamp(0.,100.)/100.);if effective>0.{(poison+effective*/*RAD4*/0.08).min(100.)}else{(poison-3.).max(0.)}}
 #[derive(Clone,Copy)]pub struct Attack{pub damage:f32,pub cooldown:f64,pub ranged:bool}
 pub const HEAD_HITBOX:i64=2;
 pub fn hit_damage(base:f32,hitbox:i64)->f32{if hitbox==HEAD_HITBOX{base*2.}else{base}}
@@ -31,3 +32,19 @@ pub fn damage(game:&Game,zones:&Zones,from:&Player,to:&Player,a:Attack)->Option<
 #[cfg(test)]mod headbox_regression{use super::*;#[test]fn only_headbox_two_doubles_game_damage(){assert_eq!(hit_damage(20.,2),40.);for id in [-1,0,1,3,4]{assert_eq!(hit_damage(20.,id),20.);}}}
 
 #[cfg(test)]mod environment_regression{use super::*;#[test]fn zones_and_rad(){let root=Path::new(env!("CARGO_MANIFEST_DIR")).join("../01_SURVIVAL_1X_7778/zones_override.json");let z=Zones::open(&root).unwrap();assert_eq!(z.radiation([1011.8,41.,414.2]),25.);assert!(z.safe([-277.4,0.,10.5]));assert_eq!(z.radiation([0.;3]),0.);assert_eq!(radiation_step(0.,25.,0.),12.5);assert_eq!(radiation_step(0.,25.,100.),0.);assert_eq!(radiation_step(12.5,0.,0.),9.5);}}
+
+// COLD_PROTECTION
+
+/*COLDDMG*/pub fn cold_apk(p:&Player)->f32{(30u8..34).filter_map(|s|p.slots.get(&s)).map(|i|match i.name.as_str(){"wooden.helmet"|"metal.helmet"|"wooden.sandals"|"metal.boots"=>0.1,"leather.boots"|"metal.chestplate"|"metal.leggings"=>0.2,"bone.helmet"|"wooden.leggings"=>0.3,"wood.chestplate"|"bone.chestplate"=>0.4,"leather.helmet"|"leather.leggings"|"santa.hat"|"pumpkin.head"|"witch.hat"|"elf.hat"=>0.5,"leather.chestplate"|"hazmat"=>0.8,_=>0.}).sum()}
+
+/*SNOWMAP*/pub fn snowy(x:f64,z:f64)->bool{const M:&[u8]=include_bytes!("snow.bin");let c=|v:f64|(((v+1536.)/16.).max(0.) as usize).min(191);let n=c(z)*192+c(x);M[n/8]>>(n%8)&1==1}
+
+/*COLD2*/
+static COLD2:std::sync::Mutex<std::collections::BTreeMap<String,(f32,f64)>>=std::sync::Mutex::new(std::collections::BTreeMap::new());
+pub fn snow_depth(x:f64,z:f64)->f32{let (mut n,mut s)=(0u32,0u32);for i in -6i32..=6{for j in -6i32..=6{if i*i+j*j<=36{n+=1;if snowy(x+f64::from(i)*8.,z+f64::from(j)*8.){s+=1;}}}}((s as f32/n as f32-0.5)*2.).clamp(0.,1.)}
+pub fn cold_get(key:&str)->f32{COLD2.lock().unwrap_or_else(|e|e.into_inner()).get(key).map_or(0.,|e|e.0)}
+pub fn cold_step(key:&str,tgt:f32,now:f64)->Option<f32>{let mut m=COLD2.lock().unwrap_or_else(|e|e.into_inner());let e=m.entry(key.to_string()).or_insert((0.,now));let dt=(now-e.1) as f32;if dt<0.2{return None;}e.1=now;let step=dt.min(0.5)/6.;let old=e.0;e.0+=(tgt-e.0).clamp(-step,step);if e.0!=old{Some(e.0)}else{None}}
+
+/*COLD4*/
+static COLD4:std::sync::Mutex<std::collections::BTreeMap<String,(f64,f64)>>=std::sync::Mutex::new(std::collections::BTreeMap::new());
+pub fn cold_hit(key:&str,now:f64)->bool{let mut m=COLD4.lock().unwrap_or_else(|e|e.into_inner());let e=m.entry(key.to_string()).or_insert((now,now+4.));if now-e.0>2.5{e.1=now+4.;}e.0=now;if now>=e.1{e.1=now+4.;true}else{false}}

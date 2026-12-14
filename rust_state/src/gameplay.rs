@@ -203,7 +203,7 @@ impl Game{
   if damage<e.health{self.world.get_mut(id).unwrap().health-=damage;return Ok(false);}
   let pos=e.position;
   if self.world.iter().filter(|e|e.kind.as_ref()=="pickup").count()>=512{return Err(err("temporary drop limit"));}
-  let amount=(self.special.randint(3,7) as f64*self.rate).round_ties_even().max(1.) as u32;
+  let amount=(self.special.randint(3,7) as f64*self.rate*10.).round_ties_even().max(1.) as u32;/*BARREL10X*/
   let item=self.catalog.item("scrap",amount,-1).ok_or_else(||err("scrap"))?;
   let mut drop=Entity::new(Arc::from("pickup"),Arc::from("Resources/pickups/_Bag_Pickup.prefab"),[pos[0]+0.65,pos[1]+0.2,pos[2]],1.);drop.item=Some(item);
   let new=self.world.insert(drop)?;
@@ -279,7 +279,7 @@ impl Game{
  pub fn structure_damage_value(tool:&str,kind:&str,_grade:u8)->Option<f64>{
   let low=tool.to_ascii_lowercase();if ["hammer","building.plan","plan"].iter().any(|k|low.contains(k)){return None;}
   let base=[("pickaxe",0.4),("hatchet",0.2),("axe",0.4),("spear",0.5),("bone.club",0.2),("torch",0.)].into_iter().find(|(k,_)|low.contains(k)).map(|(_,d)|d).unwrap_or(0.3);
-  if base<=0.{return None;}Some(match kind{"sleeping_bag"=>20.,"mining_quarry"=>0.5,"buggy"|"copter"=>0.8,"storage_box"|"storage_box_large"|"furnace"=>20.,"turret"=>40.,"guntrap"=>25.,_=>base})
+  if base<=0.{return None;}if matches!(kind,"furnace"|"workbench"|"storage_box"|"storage_box_large"|"campfire"|"anvil"){if let Some(d)=melee_hp(tool){return Some(d);}}Some(match kind{"sleeping_bag"=>20.,"mining_quarry"=>0.5,"buggy"|"copter"=>0.8,"storage_box"|"storage_box_large"|"furnace"=>20.,"turret"=>40.,"guntrap"=>25.,_=>base})
  }
  pub fn hit_structure(&mut self,p:&mut Player,id:u32,now:f64)->io::Result<bool>{
   if !p.ready||p.health<=0.||!(0..6).contains(&p.selected){return Err(err("not ready"));}
@@ -299,10 +299,10 @@ impl Game{
  let fallback=Tool{damage:10.,efficiency:0.,cooldown:0.6};let allowed=is_harvest_tool(&tool.name)||(kind=="barrel"&&matches!(tool.name.as_str(),"wooden.spear"|"iron.spear"|"torch"));let stats=self.tools.tools.get(&tool.name).unwrap_or(&fallback);
  if tool.durability==0.||stats.damage<=0.||!allowed||p.last_hit.is_some_and(|t|now<t+stats.cooldown*0.9){return Err(err("tool or cooldown"));}
  if !matches!(kind,"tree"|"ore"|"barrel")||e.health<=0.||distance(p.position,e.position)>(if kind=="ore"{5.5}else{4.25})||!self.world.visible(p.position)?.contains(&id){return Err(err("unavailable resource"));}
- let damage=e.health.min(stats.damage);let depleted=damage>=e.health;
+ let damage=e.health.min(if kind=="barrel"{melee_hp(&tool.name).unwrap_or(stats.damage)}else if kind=="ore"{match tool.name.as_str(){"pickaxe"=>5.,"stone.hatchet"=>2.,_=>stats.damage}}else{stats.damage});let depleted=damage>=e.health;
  if kind=="barrel"{let mut slots=p.slots.clone();let t=slots.get_mut(&slot).ok_or_else(||err("tool"))?;if t.durability<0.{t.durability=self.catalog.items[&t.name].durability;}if t.durability>=0.{t.durability=(t.durability-self.balance.tool_wear_per_hit).max(0.);}let depleted=self.barrel_damage(id,damage,now)?;p.slots=slots;p.last_hit=Some(now);return Ok(Outcome::Barrel{entity:id,depleted});}
- let (item,factor,bonus)=if kind=="tree"{("log",stats.efficiency*self.balance.tree_base_yield_per_damage,self.balance.tree_finish_bonus)}else{let (name,f,b)=if e.prefab.contains("metal"){("metal.ore",0.3,5)}else if e.prefab.contains("sulph")||e.prefab.contains("sulf"){("sulfur.ore",0.25,4)}else{("stone",0.6,10)};(name,f*if tool.name.to_ascii_lowercase().contains("pick"){1.}else{0.5},b)};
- let fraction=e.harvest_fraction+damage*factor;let base=(fraction+1e-6).floor();let amount=((base+if depleted{f64::from(bonus)}else{0.})*self.rate).round_ties_even().max(0.) as u32;
+ let tl=tool.name.to_ascii_lowercase();let pick=tl.contains("pick");let axe=tl.contains("axe")&&!tl.contains("hatchet")&&!pick;let (item,pool,y,bonus)=if kind=="tree"{("log",50.,if axe{5.}else{1.},0u32)}else{let (name,pl,hp0)=if e.prefab.contains("metal"){("metal.ore",30.,80.)}else if e.prefab.contains("sulph")||e.prefab.contains("sulf"){("sulfur.ore",20.,50.)}else{("stone",50.,100.)};(name,pl,if pick{pl*20./hp0}else{1.},0u32)};let mh=e.max_health.max(1.);let damage=(mh*y/pool).min(e.health);let depleted=damage>=e.health-1e-6*mh;
+ let fraction=e.harvest_fraction+pool*damage/mh;let base=(fraction+1e-6).floor();let amount=((base+if depleted{f64::from(bonus)}else{0.})*self.rate*10.0).round_ties_even().max(0.) as u32;
  // HQ ore is awarded once, on depletion of a metal vein, scaled by live rate.
  let hq_amount=if depleted&&kind=="ore"&&item=="metal.ore"{self.rate.round_ties_even().max(0.) as u32}else{0};
  let pos=e.position;
@@ -334,7 +334,7 @@ impl Game{
  pub fn landed(&self,p:&mut Player,now:f64)->bool{let pending=std::mem::take(&mut p.fall_pending);if now>p.fall_until||p.health<=0.||pending<=0.{return false;}p.health=(p.health-pending).max(0.);true}
  /// Move the inventory of a defeated player into the original playerloot container exactly once.
  pub fn physics_floor(&self,pos:[f64;3])->Option<f64>{let h=self.terrain.height(pos[0],pos[2])?;let probe=[pos[0],pos[1]+0.1,pos[2]];Some(self.scene.physics_floor(probe).into_iter().chain(self.buildings.loot_floor_below(&self.world,&self.geometry,pos,h)).fold(h,f64::max))}
- pub fn backpack_anchor(&self,pos:[f64;3])->Option<[f64;3]>{Some([pos[0],self.physics_floor(pos)?+0.25,pos[2]])}
+ pub fn backpack_anchor(&self,pos:[f64;3])->Option<[f64;3]>{Some([pos[0],self.physics_floor(pos)?+0.0/*BAG_REST*/,pos[2]])}
  pub fn vehicle_crosses(&self,a:[f64;3],b:[f64;3],heli:bool)->bool{
   let radius=if heli{0.65}else{0.45};
   [[0.,0.,0.],[0.,0.65,0.],[radius,0.12,0.],[-radius,0.12,0.],[0.,0.12,radius],[0.,0.12,-radius]].into_iter().any(|off|{let from=std::array::from_fn(|i|a[i]+off[i]);let to=std::array::from_fn(|i|b[i]+off[i]);self.scene.physics_crosses(from,to)||self.buildings.physics_crosses(&self.world,&self.geometry,from,to)})
@@ -486,3 +486,7 @@ fn count(p:&Player)->u32{p.slots.values().filter(|i|i.name=="hq.metal.ore").map(
  #[test]fn slow_unsupported_ascent(){let mut a=AirState::new(0.,0.,0.);let mut reason=None;for i in 1..=30{reason=a.observe(i as f64*0.2,i as f64*0.2,0.2);if reason.is_some(){break;}}assert_eq!(reason,Some("unsupported ascent"));}
  #[test]fn hover_and_long_fall_distinguished(){let mut a=AirState::new(0.,10.,10.);let mut b=AirState::new(0.,100.,100.);let mut result=None;for i in 1..=60{let t=i as f64*0.1;assert_eq!(b.observe(100.-t*t,t,0.1),None);if result.is_none(){result=a.observe(10.,t,0.1);}}assert_eq!(result,Some("unsupported hover"));}
 }
+
+// HARV_NODE
+
+/*MELEEHP*/fn melee_hp(t:&str)->Option<f64>{match t{"stone.hatchet"=>Some(5.),"axe"=>Some(7.),"pickaxe"=>Some(10.),_=>None}}

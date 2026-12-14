@@ -5,7 +5,7 @@ use revoked_core::wire::{self,Reader};
 use std::{io,path::Path};
 fn bad()->io::Error{io::Error::new(io::ErrorKind::InvalidData,"invalid client message")}
 fn wire_err(_:wire::Error)->io::Error{bad()}
-pub const VERSION:i64=8877;
+pub const VERSION:i64=369744028;
 pub const VERSION_NOTICE:&str="Обновите версию игры";
 pub fn version_gate(version:i64)->Option<&'static str>{(version!=VERSION).then_some(VERSION_NOTICE)}
 pub struct Login {pub claimed:String,ticket:String,pub version:i64}

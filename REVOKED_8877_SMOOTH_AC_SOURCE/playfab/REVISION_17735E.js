@@ -73,7 +73,7 @@ handlers.DenyFriendRequest=function(args,context) {
 
 /* Add at the end of the live revision. Configuration lives here, not on the VPS. */
 (function () {
- var cfg={id:'rust_recovery_1x',ip:'172.234.99.50',port:7806,pub:42525,name:'[GLOBAL] Avis Survival 1X',capacity:80};
+ var cfg={id:'rust_recovery_1x',ip:'172.104.241.168',port:7806,pub:33627,name:'[GLOBAL] REVOKED SURVIVAL 1X',capacity:80};
  handlers.GetRecoveryServerConfig=function(){return {id:cfg.id,port:cfg.port,name:cfg.name,capacity:cfg.capacity};};
  var prior=handlers.GetServersList;
  if(prior && prior.rvGlobal2026Base!==undefined)prior=prior.rvGlobal2026Base;

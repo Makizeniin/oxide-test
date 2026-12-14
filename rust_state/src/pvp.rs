@@ -18,6 +18,7 @@ impl Zones{
  pub fn safe(&self,pos:[f64;3])->bool{self.0.iter().chain(&self.1).any(|z|z.kind=="safe"&&(pos[0]-z.center[0]).hypot(pos[2]-z.center[1])<z.radius)}
 }
 pub fn protection(p:&Player)->(i64,f32){let mut armor=0f32;let mut rad=0f32;for (slot,base) in [(30,10.),(31,18.),(32,14.),(33,8.)]{if let Some(it)=p.slots.get(&slot){let factor=[("metal",1.6),("hazmat",1.4),("road",1.2),("wood",0.9),("leather",0.7),("cloth",0.5)].iter().find(|(k,_)|it.name.contains(k)).map(|(_,v)|*v).unwrap_or(1.);armor+=base*factor;if it.name=="hazmat"{rad=100.;}else if it.name.contains("hazmat"){rad+=25.;}}}(armor.min(85.).round() as i64,rad.min(100.))}
+pub fn cold_protection(p:&Player)->f32{/*COLD_PROT*/let mut c=0f32;for (slot,base) in [(30,15.),(31,40.),(32,30.),(33,15.)]{if let Some(it)=p.slots.get(&slot){if it.name=="hazmat"{return 25.;}let f=[("leather",0.8),("santa",0.7),("elf",0.7),("witch",0.7),("bone",0.5),("wood",0.4),("road",0.3),("metal",0.2)].iter().find(|(k,_)|it.name.contains(k)).map(|(_,v)|*v).unwrap_or(0.3);c+=base*f;}}c.min(100.).round()}
 pub fn radiation_step(poison:f32,level:f32,protection:f32)->f32{let effective=level*(1.-protection.clamp(0.,100.)/100.);if effective>0.{(poison+effective*0.5).min(100.)}else{(poison-3.).max(0.)}}
 #[derive(Clone,Copy)]pub struct Attack{pub damage:f32,pub cooldown:f64,pub ranged:bool}
 pub const HEAD_HITBOX:i64=2;
@@ -31,3 +32,7 @@ pub fn damage(game:&Game,zones:&Zones,from:&Player,to:&Player,a:Attack)->Option<
 #[cfg(test)]mod headbox_regression{use super::*;#[test]fn only_headbox_two_doubles_game_damage(){assert_eq!(hit_damage(20.,2),40.);for id in [-1,0,1,3,4]{assert_eq!(hit_damage(20.,id),20.);}}}
 
 #[cfg(test)]mod environment_regression{use super::*;#[test]fn zones_and_rad(){let root=Path::new(env!("CARGO_MANIFEST_DIR")).join("../01_SURVIVAL_1X_7778/zones_override.json");let z=Zones::open(&root).unwrap();assert_eq!(z.radiation([1011.8,41.,414.2]),25.);assert!(z.safe([-277.4,0.,10.5]));assert_eq!(z.radiation([0.;3]),0.);assert_eq!(radiation_step(0.,25.,0.),12.5);assert_eq!(radiation_step(0.,25.,100.),0.);assert_eq!(radiation_step(12.5,0.,0.),9.5);}}
+
+/*COLDDMG*/pub fn cold_apk(p:&Player)->f32{(30u8..34).filter_map(|s|p.slots.get(&s)).map(|i|match i.name.as_str(){"wooden.helmet"|"metal.helmet"|"wooden.sandals"|"metal.boots"=>0.1,"leather.boots"|"metal.chestplate"|"metal.leggings"=>0.2,"bone.helmet"|"wooden.leggings"=>0.3,"wood.chestplate"|"bone.chestplate"=>0.4,"leather.helmet"|"leather.leggings"|"santa.hat"|"pumpkin.head"|"witch.hat"|"elf.hat"=>0.5,"leather.chestplate"|"hazmat"=>0.8,_=>0.}).sum()}
+
+/*SNOWMAP*/pub fn snowy(x:f64,z:f64)->bool{const M:&[u8]=include_bytes!("snow.bin");let c=|v:f64|(((v+1536.)/16.).max(0.) as usize).min(191);let n=c(z)*192+c(x);M[n/8]>>(n%8)&1==1}

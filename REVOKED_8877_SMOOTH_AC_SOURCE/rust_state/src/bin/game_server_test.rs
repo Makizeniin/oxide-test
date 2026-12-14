@@ -24,8 +24,8 @@ fn reserve_bytes(counter:&AtomicUsize,bytes:usize,limit:usize)->bool{counter.fet
 const REPLICA_BACKLOG:usize=8;
 fn relay_near(a:[f64;3],b:[f64;3])->bool{(a[0]-b[0]).powi(2)+(a[2]-b[2]).powi(2)<=150.0f64.powi(2)}
 fn player_scope(id:u32,pos:[f64;3],eligible:&[(u32,[f64;3])],known:&BTreeSet<u32>)->BTreeSet<u32>{eligible.iter().filter(|(n,q)|*n!=id&&relay_near(pos,*q)&&(known.contains(n)||wildlife_distance2(pos,*q)<=145.0f64.powi(2))).map(|(n,_)|*n).collect()}
-const WILDLIFE_SEND_INTERVAL:f64=0.1;
-const WILDLIFE_PEER_LIMIT:usize=16;
+const WILDLIFE_SEND_INTERVAL:f64=0.034;/*WILD2*/
+const WILDLIFE_PEER_LIMIT:usize=48;/*WILD1*/
 fn wildlife_distance2(a:[f64;3],b:[f64;3])->f64{(a[0]-b[0]).powi(2)+(a[2]-b[2]).powi(2)}
 #[derive(Clone)]struct Out{tx:SyncSender<OutBatch>,priority:Option<SyncSender<Vec<u8>>>,chat_tx:Option<mpsc::Sender<Vec<u8>>>,chat_bytes:Arc<AtomicUsize>,chat_owner:Arc<AtomicUsize>,socket:Arc<TcpStream>,pending:Arc<AtomicUsize>,bytes:Arc<AtomicUsize>,skipped:Arc<AtomicUsize>}
 impl Out{
@@ -43,9 +43,47 @@ impl Out{
  fn chat(&self,id:u32,msg:Vec<u8>,now:f64)->io::Result<()>{let fp=chat_fingerprint(&msg);eprintln!("CHAT_QUEUE recipient={id} packet={fp:016x} owner={} bytes={} uptime={now:.3}",self.chat_owner.load(Ordering::Acquire),msg.len());if self.chat_owner.load(Ordering::Acquire)==id as usize{if let Some(tx)=&self.chat_tx{let frame=transport::frames(&[&msg],now)?.pop().ok_or_else(||error("empty chat"))?;let n=frame.len();if !reserve_bytes(&self.chat_bytes,n,2*1024*1024){eprintln!("CHAT transport stalled recipient={id}; bytes={}",self.chat_bytes.load(Ordering::Relaxed));self.close();return Err(error("chat transport memory budget"));}return tx.send(frame).map_err(|_|{self.chat_bytes.fetch_sub(n,Ordering::AcqRel);error("chat writer unavailable")});}}self.send(vec![msg],now)}
  fn close(&self){let _=self.socket.shutdown(Shutdown::Both);}
 }
-struct Peer{remote_players:BTreeSet<u32>,apk_proof:Option<(String,f64)>,next_zone:f64,safe_sig:Option<bool>,rad_poison:f32,rad_sig:Option<(u32,u32)>,protection_sig:Option<(i64,u32)>,deferred_chat:std::collections::VecDeque<(usize,String,String)>,deferred_chat_bytes:usize,health_refresh:Option<f64>,login_anchor:Option<([f64;3],f64)>,next_replica:f64,next_hud:f64,identity:VerifiedAccount,player:Player,out:Out,replicas:Replicas,initialized:bool,pending_look:bool,look_refresh_at:f64,last_move_log:f64,last_correction:f64,pending_aim:Option<bool>,aim:bool,pending_move:Option<session::Move>,lock_target:Option<u32>,next_code:f64,code_fails:u8,last_info:f64,last_fireworks:f64,last_anim:f64,last_reload:f64,last_respawn:f64,respawn_at:Option<f64>,ready_at:Option<f64>,bag_notice_at:Option<f64>,door_after_code:Option<(u32,f64)>,lock_refresh:BTreeMap<u32,f64>,lock_reclose:BTreeMap<u32,f64>,seat_viewers:BTreeSet<u32>,mounted:Option<u32>,kick_at:Option<f64>,ac_normal:bool,god:bool,invisible:bool,motion:revoked_state::admin_motion::Mode,list_sig:Vec<u8>,cupboard_sig:Option<(bool,bool,u32)>,last_pvp:f64,next_pvp:f64,ac_evidence:revoked_state::strict_ac::Evidence,plan_piece:Option<usize>}
-struct TestBot{owner:String,player:Player}
-struct Runtime{next_bag_sync:f64,structure_hit_at:BTreeMap<u32,f64>,extra_dirty:bool,next_list:f64,wildlife_motion:bool,wildlife_states:BTreeMap<u32,bool>,wildlife_anim_refresh:f64,wildlife_next_send:f64,replica_error_log:BTreeMap<u32,f64>,world_rockets:Vec<(f64,[f64;3],Option<u32>,Option<(u32,String)>)>,world_charges:Vec<(f64,u32,Option<u32>)>,kits:revoked_state::kits::Kits,game:Game,wire:NetworkWire,visuals:Visuals,peers:BTreeMap<u32,Peer>,next:u32,saves:TestSaves,name:String,capacity:usize,revision:u64,dev:dev_roles::DevGrants,teams:revoked_state::teams::Teams,moderation:Moderation,clock:GameClock,next_clock:f64,hidden:BTreeSet<String>,nicknames:BTreeMap<String,String>,night_poll:revoked_state::game_clock::NightPoll,roles:Roles,bots:BTreeMap<u32,TestBot>,history:revoked_state::social::History,social:bool,zones:revoked_state::pvp::Zones,vehicle_rpcs:BTreeMap<u32,u16>,vehicle_falls:BTreeMap<u32,f64>,next_upkeep:f64,next_cup_sync:f64,list_component:Option<u8>,team_sync:bool,skin_denied:BTreeSet<String>,build_map:revoked_state::building::BuildMap,crate_edits:revoked_state::special::CrateEdits}
+struct Peer{remote_players:BTreeSet<u32>,apk_proof:Option<(String,f64)>,next_zone:f64,safe_sig:Option<bool>,rad_poison:f32,rad_sig:Option<(u32,u32)>,protection_sig:Option<(i64,u32,u32)>,deferred_chat:std::collections::VecDeque<(usize,String,String)>,deferred_chat_bytes:usize,health_refresh:Option<f64>,hp_prev:f32,hp_calm:f64,login_anchor:Option<([f64;3],f64)>,next_replica:f64,next_hud:f64,identity:VerifiedAccount,player:Player,out:Out,replicas:Replicas,initialized:bool,pending_look:bool,look_refresh_at:f64,last_move_log:f64,last_correction:f64,pending_aim:Option<bool>,aim:bool,pending_move:Option<session::Move>,lock_target:Option<u32>,next_code:f64,code_fails:u8,last_info:f64,last_fireworks:f64,last_anim:f64,last_reload:f64,last_respawn:f64,respawn_at:Option<f64>,ready_at:Option<f64>,bag_notice_at:Option<f64>,door_after_code:Option<(u32,f64)>,lock_refresh:BTreeMap<u32,f64>,lock_reclose:BTreeMap<u32,f64>,seat_viewers:BTreeSet<u32>,mounted:Option<u32>,kick_at:Option<f64>,ac_normal:bool,god:bool,invisible:bool,motion:revoked_state::admin_motion::Mode,list_sig:Vec<u8>,cupboard_sig:Option<(bool,bool,u32)>,last_pvp:f64,next_pvp:f64,ac_evidence:revoked_state::strict_ac::Evidence,plan_piece:Option<usize>}
+/*BOTMOVE*/static BOTMV:std::sync::Mutex<std::collections::BTreeMap<u32,(f64,f64)>>=std::sync::Mutex::new(std::collections::BTreeMap::new());
+const MAG:i32=2;const RELOAD:f64=2.5;static BOTMAG:std::sync::Mutex<std::collections::BTreeMap<u32,(i32,f64,f64)>>=std::sync::Mutex::new(std::collections::BTreeMap::new());
+static BOTDBGT:std::sync::atomic::AtomicU64=std::sync::atomic::AtomicU64::new(0);
+/*BOTLEARN*/struct LrnS{cur:[f64;5],best:[f64;5],bs:f64,dealt:f64,taken:f64,shots:u32,hits:u32,fights:u32,loaded:bool}
+static LRN:std::sync::Mutex<LrnS>=std::sync::Mutex::new(LrnS{cur:[0.35,220.,1.,0.4,1.],best:[0.35,220.,1.,0.4,1.],bs:-1e9,dealt:0.,taken:0.,shots:0,hits:0,fights:0,loaded:false});
+fn lrn_lock()->std::sync::MutexGuard<'static,LrnS>{
+ let mut g=LRN.lock().unwrap_or_else(|e|e.into_inner());
+ if !g.loaded{g.loaded=true;
+  if let Ok(t)=std::fs::read_to_string("bot_learn.json"){if let Ok(v)=serde_json::from_str::<serde_json::Value>(&t){
+   let rd=|k:&str|->Option<[f64;5]>{let a=v.get(k)?.as_array()?;if a.len()!=5{return None}let mut o=[0.;5];for i in 0..5{o[i]=a[i].as_f64()?}Some(o)};
+   if let (Some(c),Some(b))=(rd("cur"),rd("best")){g.cur=c;g.best=b;g.bs=v.get("bs").and_then(|x|x.as_f64()).unwrap_or(-1e9);g.fights=v.get("fights").and_then(|x|x.as_u64()).unwrap_or(0) as u32;eprintln!("BOTLEARN loaded fights={} best={:?}",g.fights,g.best);}
+  }}
+ }
+ g
+}
+fn lrn_rnd()->f64{use std::time::{SystemTime,UNIX_EPOCH};let d=SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default();let mut x=(d.as_nanos() as u64).wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);x^=x>>33;x=x.wrapping_mul(0xff51afd7ed558ccd);x^=x>>29;((x>>11) as f64)/((1u64<<53) as f64)}
+fn lrn_fin(g:&mut LrnS){
+ if g.dealt+g.taken<1.{g.shots=0;g.hits=0;return}
+ let score=g.dealt-g.taken;g.fights+=1;
+ let line=format!("FIGHT n={} params={:?} dealt={:.0} taken={:.0} shots={} hits={} score={:.0} best={:.0}\n",g.fights,g.cur,g.dealt,g.taken,g.shots,g.hits,score,g.bs);
+ eprint!("BOTLEARN {}",line);
+ if let Ok(mut f)=std::fs::OpenOptions::new().create(true).append(true).open("bot_fights.log"){use std::io::Write;let _=f.write_all(line.as_bytes());}
+ if score>=g.bs{g.best=g.cur;g.bs=score}
+ g.bs*=0.9;
+ let lo=[0.15,140.,0.3,0.1,0.5];let hi=[0.6,380.,1.8,0.8,1.8];
+ for i in 0..5{let f=1.+(lrn_rnd()-0.5)*0.24;g.cur[i]=(g.best[i]*f).clamp(lo[i],hi[i]);}
+ g.dealt=0.;g.taken=0.;g.shots=0;g.hits=0;
+ let j=serde_json::json!({"cur":g.cur.to_vec(),"best":g.best.to_vec(),"bs":g.bs,"fights":g.fights});
+ let _=std::fs::write("bot_learn.json",j.to_string());
+}
+fn learn_p()->[f64;5]{lrn_lock().cur}
+fn learn_shot(){lrn_lock().shots+=1;}
+fn learn_hit(d:f64){let mut g=lrn_lock();g.hits+=1;g.dealt+=d;if g.dealt+g.taken>=150.{lrn_fin(&mut g)}}
+fn learn_taken(d:f64){let mut g=lrn_lock();g.taken+=d;if g.dealt+g.taken>=150.{lrn_fin(&mut g)}}
+fn learn_end(){let mut g=lrn_lock();lrn_fin(&mut g)}
+/*BOTBRAIN*/#[derive(Clone,Copy)]struct Br{yaw:f64,pitch:f64,vy:f64,air:bool,jt:f64,strafe:f64,st_until:f64,crouch_until:f64,seen_at:f64,los:bool,last:f64,look_sent:f64,cover:Option<[f64;3]>,tp:[f64;3]}
+static BRAIN:std::sync::Mutex<std::collections::BTreeMap<u32,Br>>=std::sync::Mutex::new(std::collections::BTreeMap::new());
+/*BOTFIRE*/static BOTSHOT:std::sync::Mutex<std::collections::BTreeMap<u32,f64>>=std::sync::Mutex::new(std::collections::BTreeMap::new());
+static BOTDEAD:std::sync::Mutex<std::collections::BTreeMap<u32,f64>>=std::sync::Mutex::new(std::collections::BTreeMap::new());struct TestBot{owner:String,player:Player}
+struct Runtime{next_bag_sync:f64,structure_hit_at:BTreeMap<u32,f64>,extra_dirty:bool,next_extra_full:f64,next_list:f64,wildlife_motion:bool,wildlife_states:BTreeMap<u32,bool>,wildlife_anim_refresh:f64,wildlife_next_send:f64,replica_error_log:BTreeMap<u32,f64>,world_rockets:Vec<(f64,[f64;3],Option<u32>,Option<(u32,String)>)>,world_charges:Vec<(f64,u32,Option<u32>)>,kits:revoked_state::kits::Kits,game:Game,wire:NetworkWire,visuals:Visuals,peers:BTreeMap<u32,Peer>,next:u32,saves:TestSaves,name:String,capacity:usize,revision:u64,dev:dev_roles::DevGrants,teams:revoked_state::teams::Teams,moderation:Moderation,clock:GameClock,next_clock:f64,hidden:BTreeSet<String>,nicknames:BTreeMap<String,String>,night_poll:revoked_state::game_clock::NightPoll,roles:Roles,bots:BTreeMap<u32,TestBot>,history:revoked_state::social::History,social:bool,zones:revoked_state::pvp::Zones,vehicle_rpcs:BTreeMap<u32,u16>,vehicle_falls:BTreeMap<u32,f64>,next_upkeep:f64,next_cup_sync:f64,list_component:Option<u8>,team_sync:bool,skin_denied:BTreeSet<String>,build_map:revoked_state::building::BuildMap,crate_edits:revoked_state::special::CrateEdits}
 impl Runtime{
  fn is_dev(&self,id:&str)->bool{self.dev.contains(id)}
  fn display_name(&self,a:&str,name:&str,normal:bool)->String{let mut n=String::new();if !normal&&self.is_dev(a)&&!self.hidden.contains(&a.to_ascii_uppercase()){n.push_str("<color=#FF2A2A>[DEV]</color> ");}if let Some(t)=self.teams.get(&a.to_ascii_uppercase()){n.push_str(&format!("<color=#9A9A9A>[{}]</color> ",t.name));}n.push_str(name);if n.len()>128 {n=format!("{}{}",self.teams.get(&a.to_ascii_uppercase()).map(|t|format!("[{}] ",t.name)).unwrap_or_default(),name);while n.len()>128{n.pop();}}n}
@@ -55,7 +93,7 @@ impl Runtime{
  fn admit(&mut self,mut identity:VerifiedAccount,out:Out,now:f64)->io::Result<u32>{
   if stopping()||self.peers.len()>=self.capacity||self.peers.values().any(|p|p.identity.id().eq_ignore_ascii_case(identity.id())){return Err(error("test session already active or capacity"));}
   if self.moderation.ban(identity.id(),unix()?).is_some(){return Err(error("account banned"));}
-  let id=self.next;if id>=10000{return Err(error("restart isolated test: player IDs exhausted"));}self.next+=1;
+  let id=self.next;if id>=10000{return Err(error("restart isolated test: player IDs exhausted"));}self.next+=1;/*ADMITID*/eprintln!("ADMIT_ID [{}]",identity.id());
   if let Some(n)=self.nicknames.get(&identity.id().to_ascii_uppercase()){identity.set_local_name(n);}if self.teams.update_nick(&identity.id().to_ascii_uppercase(),identity.name()){self.capture_extra(now);}
   let spawn_index=self.game.spawn_index(id);
   let mut player=match self.saves.get(identity.id())?{
@@ -65,10 +103,10 @@ impl Runtime{
   let recovered=player.health<=0.;self.game.prepare_login(&mut player,spawn_index,now)?;
   if recovered{self.saves.capture(identity.id(),&player,now)?;eprintln!("LOGIN recovered saved zero HP: player={id}");}eprintln!("LOGIN HP player={id} restored={:.1}",player.health);
   let login_anchor=Some((player.position,now+6.));
-  let mut batch=vec![wire::message("Mirror.ObjectSpawnStartedMessage",&[]),network_wire::scene_object()?];
+  let mut batch=vec![wire::message("Mirror.ObjectSpawnStartedMessage",&[]),network_wire::scene_object()?];batch.extend(self.wire.lucky_spawns().iter().cloned());
   for b in self.bots.values(){batch.push(self.bot_spawn(b)?);}
   batch.push(spawn_wire::spawn_message(&player,identity.id(),&self.display_name(identity.id(),identity.name(),false),true,&self.visuals).map_err(werr)?);batch.push(wire::message("Mirror.ObjectSpawnFinishedMessage",&[]));out.send(batch,now)?;
-  self.peers.insert(id,Peer{remote_players:BTreeSet::new(),apk_proof:None,next_zone:now,safe_sig:None,rad_poison:0.,rad_sig:None,protection_sig:None,deferred_chat:Default::default(),deferred_chat_bytes:0,health_refresh:None,login_anchor,next_replica:now+(id%4) as f64*0.1,next_hud:now+(id%5) as f64*0.1,identity,player,out,replicas:Replicas::default(),initialized:false,pending_look:false,look_refresh_at:-1.,last_move_log:-100.,last_correction:-100.,pending_aim:None,aim:false,pending_move:None,lock_target:None,next_code:0.,code_fails:0,last_info:-100.,last_fireworks:-100.,last_anim:-100.,last_reload:-100.,last_respawn:-100.,respawn_at:None,ready_at:Some(now+8.),bag_notice_at:None,door_after_code:None,lock_refresh:BTreeMap::new(),lock_reclose:BTreeMap::new(),seat_viewers:BTreeSet::new(),mounted:None,kick_at:None,ac_normal:false,god:false,invisible:false,motion:Default::default(),list_sig:Vec::new(),cupboard_sig:None,last_pvp:-100.,next_pvp:-100.,ac_evidence:Default::default(),plan_piece:None});Ok(id)
+  self.peers.insert(id,Peer{remote_players:BTreeSet::new(),apk_proof:None,next_zone:now,safe_sig:None,rad_poison:0.,rad_sig:None,protection_sig:None,deferred_chat:Default::default(),deferred_chat_bytes:0,health_refresh:None,hp_prev:100.,hp_calm:0.,login_anchor,next_replica:now+(id%4) as f64*0.1,next_hud:now+(id%5) as f64*0.1,identity,player,out,replicas:Replicas::default(),initialized:false,pending_look:false,look_refresh_at:-1.,last_move_log:-100.,last_correction:-100.,pending_aim:None,aim:false,pending_move:None,lock_target:None,next_code:0.,code_fails:0,last_info:-100.,last_fireworks:-100.,last_anim:-100.,last_reload:-100.,last_respawn:-100.,respawn_at:None,ready_at:Some(now+8.),bag_notice_at:None,door_after_code:None,lock_refresh:BTreeMap::new(),lock_reclose:BTreeMap::new(),seat_viewers:BTreeSet::new(),mounted:None,kick_at:None,ac_normal:false,god:false,invisible:false,motion:Default::default(),list_sig:Vec::new(),cupboard_sig:None,last_pvp:-100.,next_pvp:-100.,ac_evidence:Default::default(),plan_piece:None});Ok(id)
  }
  fn disconnect(&mut self,id:u32,now:f64){if let Some(mut p)=self.peers.remove(&id){
    if p.initialized&&p.player.health<=0.{let _=self.game.drop_dead_loot(&mut p.player,p.identity.name(),now);}
@@ -80,22 +118,23 @@ impl Runtime{
   // Keep peer registered on every command error, including failed encoding.
   let Some(mut peer)=self.peers.remove(&id) else{return Err(error("missing session"));};
   if peer.kick_at.is_some(){self.peers.insert(id,peer);return Ok(id);}
-  let motion_now=if matches!(&cmd.action,Action::Move(_)){self.game.motion_time(&mut peer.player,arrival,now)}else{now};let result=self.apply(&mut peer,cmd,now,motion_now);let id=peer.player.id;self.peers.insert(id,peer);if let Err(ref e)=result{eprintln!("NET command error; player={id}; uptime={now:.1}; {e}");}Ok(id)
+  let motion_now=if matches!(&cmd.action,Action::Move(_)){self.game.motion_time(&mut peer.player,arrival,now)}else{now};/*INVSYNC*/let resync=matches!(&cmd.action,Action::Drag(..)|Action::Split(..)|Action::Drop(..)|Action::ExternalDrag(..)|Action::ExternalDrop(..));let result=self.apply(&mut peer,cmd,now,motion_now);if resync&&peer.initialized{if let Ok(m)=(0..34u8).map(|i|self.wire.slot(peer.player.id,&peer.player.slots,i)).collect::<std::io::Result<Vec<_>>>(){let _=peer.out.send(m,now);eprintln!("INVSYNC player={}",peer.player.id);}}let id=peer.player.id;self.peers.insert(id,peer);if let Err(ref e)=result{eprintln!("NET command error; player={id}; uptime={now:.1}; {e}");}Ok(id)
  }
  fn push_teams(&self,p:&Peer,now:f64)->io::Result<()>{let participants:Vec<_>=std::iter::once(p).chain(self.peers.values()).filter(|q|q.initialized).collect();let updates=participants.iter().map(|q|self.wire.display_name_delta(q.player.id,&self.display_name(q.identity.id(),q.identity.name(),q.ac_normal)).map(|m|(q.player.id,m))).collect::<io::Result<Vec<_>>>()?;for q in &participants{let msg=self.wire.team_data(q.player.id,self.teams.get(&q.identity.id().to_ascii_uppercase()))?;let mut batch=vec![msg];for (id,m) in &updates{if *id==q.player.id||q.remote_players.contains(id){batch.push(m.clone());}}let _=q.out.send(batch,now);}Ok(())}
  fn lock_target_for(&self,p:&Peer,target:u32,pos:[f64;3])->Option<u32>{
-  let acc=p.identity.id().to_ascii_uppercase();let valid=|id:u32|p.replicas.contains(id)&&self.game.world.get(id).is_some_and(|e|e.health>0.&&self.game.special.can_build(&self.game.world,e.position,&acc))&&self.game.buildings.lock_visual(id).or_else(||self.game.special.lock_visual(id)).is_none()&& ((self.game.buildings.door_reach(id,p.player.position)&&self.game.buildings.door_owner(id,&acc))||(self.game.special.accessible(&self.game.world,id,p.player.position)&&self.game.special.owner(id,&acc)&&self.game.special.boxes.get(&id).is_some_and(|b|matches!(b.panel,"bigloot"|"cupboard"))));
+  let acc=p.identity.id().to_ascii_uppercase();let valid=|id:u32|p.replicas.contains(id)&&self.game.world.get(id).is_some_and(|e|e.health>0.&&self.game.special.can_build(&self.game.world,e.position,&acc))&&self.game.buildings.lock_visual(id).or_else(||self.game.special.lock_visual(id)).is_none()&& ((self.game.buildings.door_reach(id,p.player.position)&&self.game.buildings.door_owner(id,&acc))||(self.game.special.accessible(&self.game.world,id,p.player.position)&&self.game.special.owner(id,&acc)&&self.game.special.boxes.get(&id).is_some_and(|b|/*LOCKTGT*/matches!(b.panel,"bigloot"|"cupboard"|"storage_box"|"storage_box_large"))));
   if valid(target){return Some(target);}self.game.world.visible(p.player.position).ok()?.into_iter().filter(|&id|valid(id)).filter_map(|id|{let e=self.game.world.get(id)?;let d=e.position.iter().zip(pos).map(|(a,b)|(a-b).powi(2)).sum::<f64>().sqrt();(d<4.).then_some((id,d))}).min_by(|a,b|a.1.total_cmp(&b.1)).map(|(id,_)|id)
  }
  fn lock_visual(&mut self,p:&mut Peer,id:u32,mount:bool,now:f64)->io::Result<()> {if let Some((coded,locked))=self.game.buildings.lock_visual(id).or_else(||self.game.special.lock_visual(id)){if let Some(e)=self.game.world.get(id){let mut msgs=self.wire.python_lock_visual(e,coded,locked,mount)?;if let Some(open)=self.game.buildings.door(id){msgs.push(self.wire.door_delta(e,open)?);}for q in std::iter::once(p).chain(self.peers.values_mut()).filter(|q|q.initialized&&q.replicas.contains(id)){if q.out.send(msgs.clone(),now).is_ok(){q.lock_reclose.insert(id,now+0.8);}}}}Ok(())}
  fn door_interact(&mut self,p:&mut Peer,id:u32,now:f64)->io::Result<()> {if !p.replicas.contains(id)||!self.game.buildings.door_reach(id,p.player.position){return Ok(());}let a=p.identity.id().to_ascii_uppercase();if self.game.buildings.keypad(id,&a){p.lock_target=Some(id);return p.out.send(vec![self.wire.rpc(p.player.id,"Oxide.PlayerInteraction$$RpcShowKeypadUI",&[])?],now);}if let Some(opened)=self.game.buildings.toggle_door(id,&a,now){let e=self.game.world.get(id).ok_or_else(||error("door missing"))?;let mut msgs=Vec::new();let lock=self.game.buildings.lock_visual(id).filter(|(_,locked)|*locked);if let Some((coded,_))=lock{msgs.push(self.wire.lock_delta(e,coded,false)?);}msgs.push(self.wire.door_state(e,opened)?);for q in std::iter::once(p).chain(self.peers.values_mut()).filter(|q|q.initialized&&q.replicas.contains(id)){if q.out.send(msgs.clone(),now).is_ok()&&lock.is_some(){q.lock_reclose.insert(id,now+0.7);}}self.capture_extra(now);}Ok(())}
  fn open_box(&mut self,p:&mut Peer,id:u32,now:f64)->io::Result<()> {if self.game.special.parked(id){return self.mount(p,id,now);}if !p.replicas.contains(revoked_state::special::box_world_id(id))||!self.game.special.accessible(&self.game.world,id,p.player.position){return Ok(());}if !self.game.special.allowed(id,&p.identity.id().to_ascii_uppercase()){if self.game.special.keypad(id,&p.identity.id().to_ascii_uppercase()){p.lock_target=Some(id);p.out.send(vec![self.wire.rpc(p.player.id,"Oxide.PlayerInteraction$$RpcShowKeypadUI",&[])?],now)?;}return Ok(());}let acc=p.identity.id().to_ascii_uppercase();let panel=self.game.special.boxes[&id].panel;
- if panel=="sleepingbag"{return Ok(());}
- if panel=="fireworks"{if now-p.last_fireworks<3.{return Ok(());}let Some(e)=self.game.world.get(id)else{return Ok(());};let packet=self.wire.fireworks_anim(e)?;p.last_fireworks=now;p.out.send(vec![packet.clone()],now)?;for q in self.peers.values().filter(|q|q.initialized&&q.replicas.contains(id)){let _=q.out.send(vec![packet.clone()],now);}return Ok(());}
+ if panel=="sleepingbag"||panel=="decor"{return Ok(());}
+ if panel=="snowmachine"{if now-p.last_fireworks<1.{return Ok(());}p.last_fireworks=now;let on={let b=self.game.special.boxes.get_mut(&id).unwrap();b.running=!b.running;b.running};if let Some(e)=self.game.world.get(id){if let Ok(m)=self.wire.snow_status(e,i64::from(on)){let _=p.out.send(vec![m.clone()],now);for q in self.peers.values().filter(|q|q.initialized&&q.replicas.contains(id)){let _=q.out.send(vec![m.clone()],now);}}}eprintln!("SNOWMACHINE id={id} on={on}");self.capture_extra(now);return Ok(());}
+ if panel=="fireworks"{if now-p.last_fireworks<3.{return Ok(());}let Some(e)=self.game.world.get(id)else{return Ok(());};let packets=self.wire.comp_rpc_all(e,"System.Void Oxide.Fireworks::RpcStartFireworks()",&[])?;eprintln!("FIREWORKS id={id} packets={}",packets.len());p.last_fireworks=now;p.out.send(packets.clone(),now)?;for q in self.peers.values().filter(|q|q.initialized&&q.replicas.contains(id)){let _=q.out.send(packets.clone(),now);}return Ok(());}
  if panel=="workbench"{let msgs=vec![self.wire.blueprints(&p.player)?,self.wire.rpc(p.player.id,"PlayerBlueprints$$RpcSetPurchasedItems",&[wire::Value::Strings(Some(self.game.catalog.items.keys().cloned().map(Some).collect()))])?,self.wire.rpc(p.player.id,"Oxide.PlayerInteraction$$RpcShowTechTreeUI",&[])?];p.out.send(msgs,now)?;return Ok(());}
  if panel=="cupboard"{let n=self.game.special.authorize_cupboard(id,&acc)?;self.next_cup_sync=0.;p.out.send(vec![self.wire.rpc(p.player.id,"Oxide.PlayerInteraction$$RpcUpdateCupboardInfo",&[wire::Value::I(n as i64)])?],now)?;self.sync_cupboards(Some(p),now,false);}
  if panel=="shop"{self.shop_info(p,id,now)?;if !self.game.special.owner(id,&acc){p.player.open_box=Some(id);return Ok(());}}
- let b=&self.game.special.boxes[&id];let msg=self.wire.loot_panel(p.player.id,revoked_state::special::box_world_id(id),b,&self.game.catalog)?;let mut packets=Vec::new();if panel=="playerloot"{if let Some(e)=self.game.world.get(id){packets.push(self.wire.backpack_position(e)?);}}packets.push(msg);p.out.send(packets,now)?;p.player.open_box=Some(id);if panel=="cupboard"{self.capture_extra(now);}Ok(())}
+ let b=&self.game.special.boxes[&id];let msg=self.wire.loot_panel(p.player.id,revoked_state::special::box_world_id(id),b,&self.game.catalog)?;let mut packets=Vec::new();/*BAG_STILL: no teleport on open*/packets.push(msg);p.out.send(packets,now)?;p.player.open_box=Some(id);if panel=="cupboard"{self.capture_extra(now);}Ok(())}
  fn sync_cupboards(&mut self,current:Option<&mut Peer>,now:f64,consume:bool){let before:std::collections::BTreeMap<_,_>=if consume{self.game.special.boxes.iter().filter(|(_,b)|b.panel=="cupboard").map(|(&id,b)|(id,b.slots.clone())).collect()}else{Default::default()};let changed=self.game.special.update_cupboards(&self.game.world,consume);for id in changed{if let (Some(e),Some(&state))=(self.game.world.get(id),self.game.special.cup_states.get(&id)){if let Ok(msg)=self.wire.cupboard_state(e,state){for q in current.as_deref().into_iter().chain(self.peers.values()).filter(|q|q.initialized&&q.replicas.contains(id)){let _=q.out.send(vec![msg.clone()],now);}}}if let (Some(old),Some(b))=(before.get(&id),self.game.special.boxes.get(&id)){let slots:Vec<_>=(0..b.capacity).filter(|i|old.get(i)!=b.slots.get(i)).collect();for q in current.as_deref().into_iter().chain(self.peers.values()).filter(|q|q.initialized&&q.player.open_box==Some(id)&&self.game.special.allowed(id,&q.identity.id().to_ascii_uppercase())&&self.game.special.accessible(&self.game.world,id,q.player.position)){if let Ok(msgs)=slots.iter().map(|&i|self.wire.loot_slot(q.player.id,b,i)).collect::<io::Result<Vec<_>>>(){let _=q.out.send(msgs,now);}}}}if let Some(p)=current{let hud=self.game.special.cupboard_hud_full(&self.game.world,p.player.position,&p.identity.id().to_ascii_uppercase());if p.cupboard_sig!=Some(hud){if let Ok(m)=self.wire.cupboard_hud_full(p.player.id,hud.0,hud.1,hud.2){if p.out.send(vec![m],now).is_ok(){p.cupboard_sig=Some(hud);}}}}}
  fn shop_info(&self,p:&Peer,id:u32,now:f64)->io::Result<()> {let b=&self.game.special.boxes[&id];let owner=self.game.special.owner(id,&p.identity.id().to_ascii_uppercase());let orders=serde_json::to_string(&b.orders).map_err(io::Error::other)?;p.out.send(vec![self.wire.rpc(p.player.id,"Oxide.PlayerInteraction$$RpcUpdateVendingInfo",&[wire::Value::Bool(owner),wire::Value::Bool(!b.orders.is_empty()),wire::Value::String(Some(orders))])?],now)}
  fn shop_refresh(&self,p:&Peer,id:u32,now:f64)->io::Result<()> {let Some(b)=self.game.special.boxes.get(&id)else{return Ok(());};let Some(e)=self.game.world.get(id)else{return Ok(());};let state=self.wire.vending_state(e,!b.orders.is_empty())?;for q in std::iter::once(&*p).chain(self.peers.values()).filter(|q|q.initialized&&q.replicas.contains(id)){let _=q.out.send(vec![state.clone()],now);if q.player.open_box==Some(id)&&self.game.special.allowed(id,&q.identity.id().to_ascii_uppercase())&&self.game.special.accessible(&self.game.world,id,q.player.position){let _=self.shop_info(q,id,now);}}Ok(())}
@@ -110,7 +149,7 @@ impl Runtime{
   Ok(())
  }
  fn box_delta(&self,p:&Peer,id:u32,slots:&[u8],now:f64)->io::Result<()>{let Some(b)=self.game.special.boxes.get(&id)else{return Ok(());};for q in std::iter::once(p).chain(self.peers.values()).filter(|q|q.initialized&&q.player.open_box==Some(id)&&self.game.special.allowed(id,&q.identity.id().to_ascii_uppercase())&&(b.panel!="shop"||self.game.special.owner(id,&q.identity.id().to_ascii_uppercase()))&&self.game.special.accessible(&self.game.world,id,q.player.position)){let msgs=slots.iter().copied().filter(|i|*i<b.capacity).map(|i|self.wire.loot_slot(q.player.id,b,i)).collect::<io::Result<Vec<_>>>()?;let _=q.out.send(msgs,now);}Ok(())}
- fn box_slot(panel:&str,c:&str,i:u8)->Option<(bool,u8)>{if let Some(n)=session::personal_index(c,i){return Some((false,n));}match (panel,c){("loot","loot"|"playerloot") if i<8=>Some((true,i)),("playerloot","playerloot") if i<34=>Some((true,i)),("bigloot","bigloot"|"loot") if i<16=>Some((true,i)),("cupboard","cupboard") if i<10=>Some((true,i)),("shop","shop"|"bigloot") if i<16=>Some((true,i)),("recycler","recycler") if i<12=>Some((true,i)),("recycler","recyclerinput") if i<6=>Some((true,i)),("recycler","recycleroutput") if (6..12).contains(&i)=>Some((true,i)),("furnace","furnace"|"furnaceinput"|"furnacefuel"|"furnaceloot"|"furnaceoutput"|"furnaceresult") if i<5=>Some((true,i)),("anvil","anvil"|"anvilinput"|"anvilresult"|"anviloutput") if i<2=>Some((true,i)),_=>None}}
+ fn box_slot(panel:&str,c:&str,i:u8)->Option<(bool,u8)>{if let Some(n)=session::personal_index(c,i){return Some((false,n));}match (panel,c){("loot","loot"|"playerloot") if i<8=>Some((true,i)),("playerloot","playerloot") if i<34=>Some((true,i)),("bigloot","bigloot"|"loot") if i<16=>Some((true,i)),("cupboard","cupboard") if i<10=>Some((true,i)),("shop","shop"|"bigloot") if i<16=>Some((true,i)),("terminal",_) if i<6=>Some((true,i)),("recycler","recycler") if i<5=>Some((true,i)),("recycler","recyclerinput") if i<5=>Some((true,i)),("recycler","recycleroutput") if (5..10).contains(&i)=>Some((true,i)),("furnace","furnace"|"furnaceinput"|"furnacefuel"|"furnaceloot"|"furnaceoutput"|"furnaceresult") if i<5=>Some((true,i)),("turret","turret"|"autoturret"|"turretinput") if i<4=>Some((true,i)),("guntrap","guntrap"|"guntrapinput") if i<1=>Some((true,i)),("anvil","anvil"|"anvilinput"|"anvilresult"|"anviloutput") if i<2=>Some((true,i)),_=>None}}
  fn recycler_anim(&self,p:Option<&Peer>,id:u32,now:f64)->io::Result<()>{let Some(b)=self.game.special.boxes.get(&id)else{return Ok(());};let Some(e)=self.game.world.get(id)else{return Ok(());};let msg=match b.panel{"recycler"=>self.wire.recycler_state(e,b.running)?,"furnace"=>self.wire.furnace_state(e,b.running)?,"loot" if e.kind.as_ref()=="mining_quarry"=>self.wire.quarry_state(e,b.running)?,_=>return Ok(())};for q in p.into_iter().chain(self.peers.values()).filter(|q|q.initialized&&q.replicas.contains(id)){let _=q.out.send(vec![msg.clone()],now);}Ok(())}
  fn capture_extra(&mut self,_now:f64){self.extra_dirty=true;}
  fn snapshot_extra(&mut self,now:f64){let extra=serde_json::json!({"kits":self.kits,"containers":self.game.special.snapshot(&self.game.world,now),"teams":self.teams.snapshot(),"buildings":self.game.buildings.snapshot(),"moderation":self.moderation,"hidden_dev":self.hidden,"nicknames":self.nicknames,"roles":self.roles,"skin_denied":self.skin_denied,"build_map":self.build_map,"crate_edits":self.crate_edits});if self.saves.capture_extra(extra).is_err(){eprintln!("world snapshot failed");}else{self.extra_dirty=false;}}
@@ -248,6 +287,161 @@ impl Runtime{
   ["botarmor"]|["botarmor",_]=>{if ids.is_empty(){return Err(error("Сначала /spawnbot"));}let mode=parts.get(1).copied().unwrap_or("toggle");if !matches!(mode,"on"|"off"|"toggle"){return Err(error("/botarmor on|off"));}let mut packets=Vec::new();for id in &ids{let b=self.bots.get_mut(id).unwrap();let old=b.player.slots.clone();let on=mode=="on"||(mode=="toggle"&&!old.contains_key(&30));for (slot,name) in [(30,"metal.helmet"),(31,"metal.chestplate"),(32,"metal.leggings"),(33,"metal.boots")]{if on{b.player.slots.insert(slot,self.game.catalog.item(name,1,-1).ok_or_else(||error("armor catalog"))?);}else{b.player.slots.remove(&slot);}}if let Some(packet)=spawn_wire::armor_delta(*id,&old,&b.player.slots,&self.visuals).map_err(werr)?{packets.push(packet);}}self.bot_broadcast(p,packets,now);Ok(format!("Экипировка обновлена: {} ботов",ids.len()))},
   ["botitem",name]=>{if ids.is_empty(){return Err(error("Сначала /spawnbot"));}let it=if *name=="off"{None}else{Some(self.game.catalog.item(name,1,-1).ok_or_else(||error("Предмет не найден"))?)};let mut packets=Vec::new();for id in &ids{let b=self.bots.get_mut(id).unwrap();if let Some(it)=&it{b.player.slots.insert(24,it.clone());b.player.selected=0;}else{b.player.slots.remove(&24);b.player.selected=-1;}packets.push(spawn_wire::weapon_delta(&b.player,&self.visuals).map_err(werr)?);}self.bot_broadcast(p,packets,now);Ok(format!("Предмет обновлён: {} ботов",ids.len()))},
   _=>Err(error("/spawnbot [HP] | /botarmor on|off | /botitem <имя|off> | /removebot"))}}
+ fn bots_tick(&mut self,now:f64){
+ const RANGE:f64=25.;const EVERY:f64=1.0;const CHANCE:u64=40;const DMG:f32=20.;
+ let ids:Vec<u32>=self.bots.keys().copied().collect();
+ for id in ids{/*BOTCORPSE*/{let alive=self.bots.get(&id).map(|b|b.player.health>0.).unwrap_or(false);let t0=BOTDEAD.lock().unwrap_or_else(|e|e.into_inner()).get(&id).copied();if alive{BOTDEAD.lock().unwrap_or_else(|e|e.into_inner()).remove(&id);}else if let Some(t0)=t0{if now-t0>5.0{self.bots.remove(&id);BOTDEAD.lock().unwrap_or_else(|e|e.into_inner()).remove(&id);let pkt=network_wire::remove(id,true);for q in self.peers.values().filter(|q|q.initialized){let _=q.out.send(vec![pkt.clone()],now);}continue;}}}
+  let Some(b)=self.bots.get(&id)else{continue};
+  let owner=b.owner.clone();let bpos=b.player.position;/*BOTDBG*/
+  {let t=now as u64;if BOTDBGT.swap(t,std::sync::atomic::Ordering::Relaxed)!=t{
+   let wn=b.player.slots.get(&(24+b.player.selected.max(0) as u8)).map(|i|i.name.as_str().to_string()).unwrap_or_default();
+   let st=match self.peers.values().find(|q|q.identity.id().eq_ignore_ascii_case(&owner)){None=>"no_target".to_string(),Some(q)=>{let d=bpos.iter().zip(q.player.position).map(|(a,b)|(a-b).powi(2)).sum::<f64>().sqrt();format!("init={} resp={} hp={:.0} inv={} god={} mnt={} safe={} dist={:.1}",q.initialized,q.respawn_at.is_some(),q.player.health,q.invisible,q.god,q.mounted.is_some(),self.zones.safe(q.player.position),d)}};
+   eprintln!("BOTDBG bot={} bothp={:.0} weapon=[{}] {}",id,b.player.health,wn,st);}}
+  if b.player.health<=0.{continue}
+  let Some(tid)=self.peers.iter().find(|(_,q)|q.identity.id().eq_ignore_ascii_case(&owner)).map(|(&i,_)|i)else{continue};
+  let (tpos,ok)={let q=&self.peers[&tid];(q.player.position,q.initialized&&q.respawn_at.is_none()&&q.player.health>0.&&!q.invisible&&!q.god&&q.mounted.is_none())};
+  if !ok||self.zones.safe(tpos){continue}
+  let dist=bpos.iter().zip(tpos).map(|(a,b)|(a-b).powi(2)).sum::<f64>().sqrt();
+  if dist>RANGE{continue}/*BOTRANGE*/
+  let a0=[bpos[0],bpos[1]+1.6,bpos[2]];let b0=[tpos[0],tpos[1]+1.2,tpos[2]];
+  let n=(dist/4.).ceil().max(1.) as usize;
+  let clear=(0..n).all(|i|{let a:[f64;3]=std::array::from_fn(|k|a0[k]+(b0[k]-a0[k])*i as f64/n as f64);let b:[f64;3]=std::array::from_fn(|k|a0[k]+(b0[k]-a0[k])*(i+1) as f64/n as f64);!self.game.scene.blocks_ray(a,b)&&!self.game.buildings.blocked_except(&self.game.world,a,b,None)});
+  if !clear{continue}
+  /*BOTSHOOT2*//*BOTMAGFIX*/let (ammo,rel,next)={let mut m=BOTMAG.lock().unwrap_or_else(|e|e.into_inner());*m.entry(id).or_insert((MAG,0.,now+0.8))};
+  if rel>0.{if now<rel{continue}let mut m=BOTMAG.lock().unwrap_or_else(|e|e.into_inner());m.insert(id,(MAG,0.,now+0.4));continue}
+  if now<next{continue}if !Self::bot_aim_ready(id,bpos,tpos,now){continue}
+  /*BOTATK*/let wname=self.bots[&id].player.slots.get(&(24+self.bots[&id].player.selected.max(0) as u8)).map(|i|i.name.as_str().to_string()).unwrap_or_default();
+  let (atk_dmg,atk_cd):(f32,f64)=match wname.as_str(){"hunting.rifle"=>(85.,1.10),"assault.rifle"=>(34.,0.105),"shotgun"=>(85.,0.65),"revolver"=>(59.5,0.28),_=>continue};
+  if ammo<=0{{let mut m=BOTMAG.lock().unwrap_or_else(|e|e.into_inner());m.insert(id,(0,now+RELOAD,0.));}self.bot_fx(id,"PlayerWeapon$$RpcReload",now);continue}
+  {let mut m=BOTMAG.lock().unwrap_or_else(|e|e.into_inner());m.insert(id,(ammo-1,0.,now+atk_cd));}
+  if let Ok(m)=self.wire.rpc(id,"PlayerWeapon$$RpcSetAim",&[wire::Value::Bool(true)]){for q in self.peers.values().filter(|q|q.initialized){let _=q.out.send(vec![m.clone()],now);}}self.bot_fx(id,"PlayerWeapon$$RpcFireAnim",now);
+  let r=((now*1000.) as u64).wrapping_mul(2654435761)%100;
+  let chance:u64=if dist<=10.{60}else{(60.-(dist-10.)*3.).max(15.) as u64};
+  Self::bot_spread(id);let (hitq,errd,missd)=Self::bot_aim_hit(id,bpos,tpos);Self::bot_recoil(id);learn_shot();eprintln!("BOTFIRE bot={} ammo={} dist={:.1} err={:.1}deg miss={:.2}m hit={}",id,ammo-1,dist,errd,missd,hitq);
+  if hitq{learn_hit(atk_dmg as f64);let _=self.bot_shoot(id,tid,atk_dmg*0.5/*BOTDMG*/,now);}
+ }
+ }
+ fn bots_move(&mut self,now:f64){
+ let ids:Vec<u32>=self.bots.keys().copied().collect();
+ for id in ids{
+  let Some(b)=self.bots.get(&id)else{continue};
+  if b.player.health<=0.{continue}
+  let owner=b.owner.clone();let pos=b.player.position;
+  let Some(tpos)=self.peers.values().find(|q|q.identity.id().eq_ignore_ascii_case(&owner)&&q.initialized&&q.respawn_at.is_none()).map(|q|q.player.position)else{continue};
+  let (last,jt)={let mut m=BOTMV.lock().unwrap_or_else(|e|e.into_inner());*m.entry(id).or_insert((now,now))};
+  let dt=now-last;if dt<0.1{continue}
+  let dx=tpos[0]-pos[0];let dz=tpos[2]-pos[2];let d=dx.hypot(dz).max(0.01);
+  let (ux,uz)=(dx/d,dz/d);
+  let (mx,mz,sp)=if d>12.{(ux,uz,5.5)}else{(-uz,ux,4.0)};
+  let step=sp*dt.min(0.3);
+  let nx=pos[0]+mx*step;let nz=pos[2]+mz*step;
+  let ground=self.game.terrain.height(nx,nz).unwrap_or(pos[1]);
+  let u=((now-jt)/0.6).clamp(0.,1.);
+  let y=ground+if now-jt<0.6{1.2*4.*u*(1.-u)}else{0.};
+  let jt2=if now-jt>2.5{now}else{jt};
+  {let mut m=BOTMV.lock().unwrap_or_else(|e|e.into_inner());m.insert(id,(now,jt2));}
+  if let Some(b)=self.bots.get_mut(&id){b.player.position=[nx,y,nz];}
+  let yaw=dx.atan2(dz).to_degrees();
+  let m=revoked_state::session::Move{state:0,position:[nx,y,nz],direction:[mx,0.,mz],velocity:[mx*sp,0.,mz*sp],yaw};
+  if let Ok(pkt)=self.wire.moved(id,&m){for q in self.peers.values().filter(|q|q.initialized){let _=q.out.send(vec![pkt.clone()],now);}}
+ }
+ }
+ fn bot_fx(&self,bid:u32,rpc:&str,now:f64){if let Ok(m)=self.wire.rpc(bid,rpc,&[]){for q in self.peers.values().filter(|q|q.initialized){let _=q.out.send(vec![m.clone()],now);}}}
+ fn bot_rnd(id:u32,now:f64,salt:u64)->f64{let mut x=((now*1000.) as u64).wrapping_add((id as u64).wrapping_mul(7919)).wrapping_add(salt.wrapping_mul(104729));x=x.wrapping_mul(6364136223846793005).rotate_left(21)^0x9E3779B97F4A7C15;x=x.wrapping_mul(2862933555777941757);((x>>11) as f64)/((1u64<<53) as f64)}
+ fn bot_los(&self,a0:[f64;3],b0:[f64;3])->bool{let d=((b0[0]-a0[0]).powi(2)+(b0[1]-a0[1]).powi(2)+(b0[2]-a0[2]).powi(2)).sqrt();let n=(d/4.).ceil().max(1.) as usize;(0..n).all(|i|{let a:[f64;3]=std::array::from_fn(|k|a0[k]+(b0[k]-a0[k])*i as f64/n as f64);let b:[f64;3]=std::array::from_fn(|k|a0[k]+(b0[k]-a0[k])*(i+1) as f64/n as f64);!self.game.scene.blocks_ray(a,b)&&!self.game.buildings.blocked_except(&self.game.world,a,b,None)})}
+ /*BOTAIM*/fn bot_rn2()->f64{use std::sync::atomic::{AtomicU64,Ordering::Relaxed};static C:AtomicU64=AtomicU64::new(88172645463325252);let mut x=C.load(Relaxed);x^=x<<13;x^=x>>7;x^=x<<17;C.store(x,Relaxed);((x>>11) as f64)/((1u64<<53) as f64)}
+ fn bot_lag(id:u32,t:[f64;3],dt:f64)->[f64;3]{static L:std::sync::Mutex<std::collections::BTreeMap<u32,[f64;3]>>=std::sync::Mutex::new(std::collections::BTreeMap::new());let mut m=L.lock().unwrap_or_else(|e|e.into_inner());let o=m.get(&id).copied().unwrap_or(t);let far=((t[0]-o[0]).powi(2)+(t[2]-o[2]).powi(2)).sqrt()>20.;let k=1.-(-dt/0.13).exp();let n=if far{t}else{[o[0]+(t[0]-o[0])*k,o[1]+(t[1]-o[1])*k,o[2]+(t[2]-o[2])*k]};m.insert(id,n);n}
+ fn bot_spread(id:u32){let mut g=BRAIN.lock().unwrap_or_else(|e|e.into_inner());if let Some(b)=g.get_mut(&id){b.yaw+=(Self::bot_rn2()-0.5)*3.0;b.pitch+=(Self::bot_rn2()-0.5)*2.4;}}
+ fn bot_recoil(id:u32){let mut g=BRAIN.lock().unwrap_or_else(|e|e.into_inner());if let Some(b)=g.get_mut(&id){b.pitch-=1.0+Self::bot_rn2()*0.7;b.yaw+=(Self::bot_rn2()-0.5)*0.8;}}
+ fn bot_aim_hit(id:u32,bpos:[f64;3],tpos:[f64;3])->(bool,f64,f64){let b=BRAIN.lock().unwrap_or_else(|e|e.into_inner()).get(&id).copied();let Some(b)=b else{return (false,180.,99.)};let (y,p)=(b.yaw.to_radians(),b.pitch.to_radians());let dir=[y.sin()*p.cos(),-p.sin(),y.cos()*p.cos()];let eye=[bpos[0],bpos[1]+1.55,bpos[2]];let v=[tpos[0]-eye[0],tpos[1]+1.0-eye[1],tpos[2]-eye[2]];let len=(v[0]*v[0]+v[1]*v[1]+v[2]*v[2]).sqrt().max(0.01);let t=(v[0]*dir[0]+v[1]*dir[1]+v[2]*dir[2]).max(0.);let dl=[v[0]-dir[0]*t,v[1]-dir[1]*t,v[2]-dir[2]*t];let miss=(dl[0]*dl[0]+dl[1]*dl[1]+dl[2]*dl[2]).sqrt();let err=(t/len).clamp(-1.,1.).acos().to_degrees();(t>0.&&miss<=0.28/*BOTMISS*/,err,miss)}
+ fn bot_aim_ready(id:u32,bpos:[f64;3],tpos:[f64;3],now:f64)->bool{let b=BRAIN.lock().unwrap_or_else(|e|e.into_inner()).get(&id).copied();let Some(b)=b else{return false};let (_,err,_)=Self::bot_aim_hit(id,bpos,tpos);b.los&&now>=b.seen_at+learn_p()[0]&&err<4.}
+ fn bots_brain(&mut self,now:f64){
+ const G:f64=18.;const RUN:f64=5.5;const WALK:f64=3.5;const CROUCH:f64=3.5;
+ let ids:Vec<u32>=self.bots.keys().copied().collect();
+ for id in ids{
+  let (owner,pos,bhp)={let Some(b)=self.bots.get(&id)else{continue};(b.owner.clone(),b.player.position,b.player.health)};
+  if bhp<=0.{continue}
+  let Some((tpos,tyaw,tlook))=self.peers.values().find(|q|q.identity.id().eq_ignore_ascii_case(&owner)&&q.initialized&&q.respawn_at.is_none()&&q.player.health>0.).map(|q|(q.player.position,Game::yaw(&q.player),q.player.look))else{continue};
+  let mut br=BRAIN.lock().unwrap_or_else(|e|e.into_inner()).get(&id).copied().unwrap_or(Br{yaw:0.,pitch:0.,vy:0.,air:false,jt:0.,strafe:1.,st_until:0.,crouch_until:0.,seen_at:0.,los:false,last:now-0.2,look_sent:0.,cover:None,tp:tpos});
+  if now-br.last<0.045{continue}
+  let dt=(now-br.last).clamp(0.03,0.25);
+  let eye=[pos[0],pos[1]+1.55,pos[2]];let chest=[tpos[0],tpos[1]+1.0,tpos[2]];
+  let dx=tpos[0]-pos[0];let dz=tpos[2]-pos[2];let d=dx.hypot(dz).max(0.01);let (ux,uz)=(dx/d,dz/d);
+  let los=self.bot_los(eye,chest);
+  if los&&!br.los{br.seen_at=now}
+  br.los=los;
+  let tv=(tpos[0]-br.tp[0]).hypot(tpos[2]-br.tp[2])/dt;br.tp=tpos;
+  let aimed=revoked_state::strict_ac::aim(tpos,tyaw,tlook,pos,true,false)!=revoked_state::strict_ac::Aim::Reject;
+  let reloading={let m=BOTMAG.lock().unwrap_or_else(|e|e.into_inner());m.get(&id).map(|x|x.1>0.&&now<x.1).unwrap_or(false)};
+  /*BOTNOFLEE*/let low=false;let _=bhp;
+  let mut state:u8=0;let (mut mx,mut mz,mut sp):(f64,f64,f64)=(0.,0.,0.);
+  if low{
+   if br.cover.is_none(){
+    let mut best:Option<([f64;3],f64)>=None;
+    for k in 0..8{let a=(k as f64)*std::f64::consts::FRAC_PI_4;let cx=pos[0]+a.sin()*7.;let cz=pos[2]+a.cos()*7.;
+     let Some(h)=self.game.terrain.height(cx,cz)else{continue};let c=[cx,h,cz];
+     if self.bot_los(eye,[c[0],c[1]+1.55,c[2]])&&!self.bot_los([c[0],c[1]+1.55,c[2]],chest){let dd=(c[0]-pos[0]).hypot(c[2]-pos[2]);if best.map_or(true,|b|dd<b.1){best=Some((c,dd))}}}
+    br.cover=best.map(|b|b.0);
+   }
+   match br.cover{
+    Some(c) if (c[0]-pos[0]).hypot(c[2]-pos[2])>=1.0=>{let cx=c[0]-pos[0];let cz=c[2]-pos[2];let cd=cx.hypot(cz).max(0.01);mx=cx/cd;mz=cz/cd;sp=RUN}
+    Some(_)=>{state=3}
+    None=>{mx=-ux;mz=-uz;sp=RUN}
+   }
+  }else if !los{br.cover=None;mx=ux;mz=uz;sp=RUN}
+  else{
+   br.cover=None;
+   if now>=br.st_until{br.strafe=if Self::bot_rnd(id,now,1)<0.5{1.}else{-1.};br.st_until=now+(0.5+Self::bot_rnd(id,now,2)*1.3)*learn_p()[4];}
+   /*BOTRUN*/if d>6.{mx=ux;mz=uz;sp=RUN}else if d<3.{mx=-uz*br.strafe;mz=ux*br.strafe;sp=WALK}else{mx=-uz*br.strafe+ux*0.35;mz=ux*br.strafe+uz*0.35;sp=WALK}
+   if now<br.crouch_until{state=3;sp=sp.min(CROUCH)}
+   else if d>14.&&!aimed&&!br.air&&Self::bot_rnd(id,now,3)<0.03{br.crouch_until=now+1.2+Self::bot_rnd(id,now,4)*1.3}
+  }
+  if !br.air&&now>=br.jt&&((aimed&&Self::bot_rnd(id,now,5)<learn_p()[3])||Self::bot_rnd(id,now,6)<0.01){br.air=true;br.vy=5.66;br.jt=now+1.2+Self::bot_rnd(id,now,7)*1.5;br.crouch_until=0.}
+  let step=sp*dt;let (mut nx,mut nz)=(pos[0]+mx*step,pos[2]+mz*step);
+  /*BOTWALL*/if sp>0.{let (fx,fz)=(nx+mx*0.7,nz+mz*0.7);let hit=[0.4,1.2].iter().any(|h|!self.bot_los([pos[0],pos[1]+h,pos[2]],[fx,pos[1]+h,fz]));if hit{nx=pos[0];nz=pos[2];br.strafe=-br.strafe;br.cover=None}}/*BOTCOLL*/if sp>0.{/*BOTCOLL2*/static BE:std::sync::Mutex<std::collections::BTreeMap<u32,revoked_state::native_collision::Entries>>=std::sync::Mutex::new(std::collections::BTreeMap::new());let mut bg=BE.lock().unwrap();let ne=bg.entry(id as u32).or_default();/*BOTH3*/let mut blk=|a:[f64;3],b:[f64;3]|{if self.game.scene.blocks_move(a,b){return true;}let mut r=false;for dy in [0.0f64,0.5,1.0]{let a2=[a[0],a[1]+dy,a[2]];let b2=[b[0],b[1]+dy,b[2]];if self.game.buildings.movement_blocked(&self.game.world,&self.game.geometry,&mut *ne,a2,b2,now){r=true;}}r};let gy=|x:f64,z:f64|self.game.terrain.height(x,z).unwrap_or(pos[1]);let p0=pos;let full=[nx,gy(nx,nz),nz];if blk(p0,full){let xo=[nx,gy(nx,pos[2]),pos[2]];let zo=[pos[0],gy(pos[0],nz),nz];if !blk(p0,xo){nz=pos[2]}else if !blk(p0,zo){nx=pos[0]}else{nx=pos[0];nz=pos[2];br.strafe=-br.strafe;br.cover=None}}}
+  let ground=self.game.terrain.height(nx,nz).unwrap_or(pos[1]);let mut y=ground;
+  if br.air{br.vy-=G*dt;y=pos[1]+br.vy*dt;if y<=ground&&br.vy<0.{y=ground;br.air=false;br.vy=0.}else{state=if br.vy>0.{4}else{0}}}
+  if y<ground{y=ground}
+  let ey=pos[1]+1.55;
+  /*BOTAIM*/let lg=Self::bot_lag(id,chest,dt);let ldx=lg[0]-pos[0];let ldz=lg[2]-pos[2];let ld=ldx.hypot(ldz).max(0.01);let want_yaw=if sp>WALK+0.1{mx.atan2(mz).to_degrees()}else if los{ldx.atan2(ldz).to_degrees()}else if sp>0.{mx.atan2(mz).to_degrees()}else{br.yaw};
+  let want_pitch=if los{-((lg[1]-ey).atan2(ld)).to_degrees()}else{0.};
+  let wob=|k:f64|(now*k+id as f64).sin();
+  let amp=(0.7+0.35*tv.min(8.)+if sp>0.{0.9}else{0.}+d*0.025)*learn_p()[2];
+  let wy=want_yaw+amp*(wob(3.1)+0.5*wob(7.3));let wp=want_pitch+0.6*amp*(wob(2.3)+0.5*wob(5.9));
+  let lpp=learn_p();let rate=if los&&now<br.seen_at+lpp[0]{40.}else{lpp[1]};let lim=rate*dt;
+  let dyaw=((wy-br.yaw+180.).rem_euclid(360.)-180.).clamp(-lim,lim);br.yaw=(br.yaw+dyaw).rem_euclid(360.);
+  br.pitch+=(wp-br.pitch).clamp(-lim,lim);
+  if let Some(b)=self.bots.get_mut(&id){b.player.position=[nx,y,nz];b.player.look=br.pitch as f32;}
+  let vy=if br.air{br.vy}else{0.};
+  let m=revoked_state::session::Move{state,position:[nx,y,nz],direction:{let (syw,cyw)=br.yaw.to_radians().sin_cos();[mx*cyw-mz*syw,0.,mx*syw+mz*cyw]},velocity:[mx*sp,vy,mz*sp],yaw:br.yaw};/*BOTLOCAL*/
+  if let Ok(pkt)=self.wire.moved(id,&m){for q in self.peers.values().filter(|q|q.initialized){let _=q.out.send(vec![pkt.clone()],now);}}
+  if now-br.look_sent>0.2{br.look_sent=now;if let Ok(msg)=self.wire.rpc(id,"Oxide.PlayerManager$$RpcSetLookAngle",&[wire::Value::Float(br.pitch as f32)]){for q in self.peers.values().filter(|q|q.initialized){let _=q.out.send(vec![msg.clone()],now);}}}
+  br.last=now;
+  BRAIN.lock().unwrap_or_else(|e|e.into_inner()).insert(id,br);
+ }
+ }
+ fn bot_shoot(&mut self,bid:u32,target:u32,dmg:f32,now:f64)->io::Result<()>{
+ let Some(b)=self.bots.get(&bid)else{return Ok(())};
+ let bpos=b.player.position;let bname=format!("TESTBOT-{}",bid);
+ let weapon=b.player.slots.get(&(24+b.player.selected.max(0) as u8)).map(|i|i.name.as_str().to_string()).unwrap_or_else(||"unknown".to_string());
+ /*BOTARMOR*/let raw=dmg;
+ let (dead,death)={
+  let Some(q)=self.peers.get_mut(&target)else{return Ok(())};
+  let Some(dmg)=revoked_state::pvp::damage(&self.game,&self.zones,&self.bots[&bid].player,&q.player,revoked_state::pvp::Attack{damage:raw,cooldown:1.1,ranged:true})else{return Ok(())};if q.player.health<=0.||!dmg.is_finite()||dmg<=0.{return Ok(())}
+  let distance=bpos.iter().zip(q.player.position).map(|(a,b)|(a-b).powi(2)).sum::<f64>().sqrt() as f32;
+  q.player.health=(q.player.health-dmg).max(0.);
+  let dead=q.player.health<=0.;
+  eprintln!("BOTSHOT bot={} -> {} dmg={:.1} hp={:.1}",bid,target,dmg,q.player.health);
+  let _=q.out.send(vec![self.wire.health(&q.player)?],now);
+  let _=q.out.send(vec![self.wire.rpc(bid,"Oxide.PlayerManager$$RpcOnHit",&[wire::Value::Bool(false)])?],now);
+  let mut death=Vec::new();
+  if dead{q.player.open_box=None;q.pending_move=None;q.pending_aim=None;q.bag_notice_at=Some(now+1.2);death=self.wire.player_death(&q.player,&bname,&weapon,distance,-1)?;let _=q.out.send(death.clone(),now);
+   if let Err(e)=self.saves.capture(q.identity.id(),&q.player,now){eprintln!("PLAYER SAVE id={target}: {e}");}}
+  (dead,death)
+ };
+ if dead{for peer in self.peers.values().filter(|x|x.initialized&&x.player.id!=target&&x.remote_players.contains(&target)){let _=peer.out.send(death.clone(),now);}}
+ Ok(())
+ }
  fn bot_broadcast(&self,p:&Peer,msgs:Vec<Vec<u8>>,now:f64){for q in std::iter::once(p).chain(self.peers.values()){let _=q.out.send(msgs.clone(),now);}}
  fn sync_clock(&self,current:Option<&Peer>,now:f64){for q in current.into_iter().chain(self.peers.values()).filter(|q|q.initialized){if let Ok(msg)=self.wire.game_time(q.player.id,self.clock.hour(now)){let _=q.out.send(vec![msg],now);}}}
  fn announce(&self,p:&Peer,msg:&str,now:f64){for q in std::iter::once(p).chain(self.peers.values()).filter(|q|q.initialized){if let Ok(packet)=self.wire.server_chat(q.player.id,msg){let _=q.out.send(vec![packet],now);}}}
@@ -275,6 +469,79 @@ impl Runtime{
   _=>return Ok("/team create <имя> | invite <игрок> | accept | decline | leave | kick <игрок> | list".into())};self.capture_extra(now);self.push_teams(p,now)?;Ok("Команда обновлена".into())}
  fn vehicle_motion(&mut self,who:u32,mut m:revoked_state::vehicle::Motion,now:f64)->io::Result<()> {
   let Some(p)=self.peers.get(&who)else{return Ok(());};if !p.initialized||p.player.health<=0.||p.mounted!=Some(m.id)||!p.replicas.contains(m.id){return Ok(());}let Some(e)=self.game.world.get(m.id)else{return Ok(());};if (e.kind.as_ref()=="copter")!=m.heli||!self.game.special.parked(m.id){return Ok(());}let old=e.position;let pos=m.position();let dist=old.iter().zip(pos).map(|(a,b)|(a-b).powi(2)).sum::<f64>().sqrt();let terrain=self.game.terrain.height(pos[0],pos[2]);let sweep=(1..=(dist.min(60.)/0.75).ceil().max(1.) as usize).any(|i|{let n=(dist.min(60.)/0.75).ceil().max(1.);let t=i as f64/n;let x=old[0]+(pos[0]-old[0])*t;let y=old[1]+(pos[1]-old[1])*t;let z=old[2]+(pos[2]-old[2])*t;self.game.terrain.height(x,z).is_none_or(|h|y<h-0.2)});let probe=[pos[0],old[1],pos[2]];let floor=self.game.physics_floor(probe).map(|h|h+if m.heli{0.18}else{0.05});let floor_cross=pos[1]<old[1]&&floor.is_some_and(|h|old[1]>=h-0.12&&pos[1]<h-0.12);let bad=dist>60.||sweep||floor_cross||terrain.is_none_or(|h|pos[1]<h-0.2)||self.game.vehicle_crosses(old,pos,m.heli)||m.rotation().is_none();if bad{let a=e.yaw.to_radians()/2.;let q=e.rot.unwrap_or([0.,a.sin(),0.,a.cos()]);for (dst,src) in m.values.iter_mut().zip(old.into_iter().chain(q)){*dst=src as f32;}m.values[7..].fill(0.);return p.out.send(vec![m.packet()],now);}let q=m.rotation().unwrap();self.vehicle_rpcs.insert(m.id,m.rpc);self.game.world.relocate(m.id,pos)?;self.game.world.orient(m.id,q)?;let yaw=self.game.world.get(m.id).unwrap().yaw;let p=self.peers.get_mut(&who).unwrap();p.player.position=pos;let msg=m.packet();let mv=session::Move{state:0,position:pos,direction:[0.;3],velocity:[0.;3],yaw};let driver=self.wire.moved(who,&mv)?;for (&id,q) in &self.peers{if id!=who&&q.initialized&&q.replicas.contains(m.id){let mut batch=vec![msg.clone()];if q.remote_players.contains(&who){batch.push(driver.clone());}let _=q.out.send(batch,now);}}Ok(())}
+ fn lucky_tick(&mut self,now:f64){
+  struct R{phase:u8,until:f64,win:usize,bets:Vec<(u32,usize,u32)>,say:f64}
+  static L:std::sync::Mutex<R>=std::sync::Mutex::new(R{phase:0,until:0.,win:0,bets:Vec::new(),say:0.});
+  const NUMS:[u32;5]=[1,3,5,10,20];
+  const W:[u32;5]=[24,15,7,4,2];
+  const BET:f64=30.;const SPIN:f64=14.;const PAY:f64=12.;
+  const STAKE_BACK:bool=true;
+  const COMP:u8=0;
+  const SEND_INDEX:bool=false;
+  let terms:Vec<u32>=self.game.special.boxes.iter().filter(|(_,b)|b.panel=="terminal").map(|(&id,_)|id).collect();
+  if terms.is_empty(){return;}
+  let mut st=L.lock().unwrap_or_else(|e|e.into_inner());{*LUCKY_T.lock().unwrap_or_else(|e|e.into_inner())=(st.until,st.phase as i32);}
+  let mut lock:Option<(bool,i64)>=None;let mut next:Option<f32>=None;let mut sound=false;
+  if st.phase==0||(now>=st.until&&st.phase==3){
+   st.phase=1;st.until=now+BET;st.say=now;lock=Some((false,0));next=Some(BET as f32);
+  }else if now>=st.until{
+   if st.phase==1{
+    let mut bets=Vec::new();
+    for &id in &terms{if let Some(b)=self.game.special.boxes.get(&id){for k in 0..5u8{if let Some(it)=b.slots.get(&k).filter(|i|i.name=="scrap"){bets.push((id,k as usize,it.amount));}}}}
+    let mut r=self.game.special.randint(0,51);let mut win=0usize;
+    for (i,w) in W.iter().enumerate(){if r<*w{win=i;break;}r-=*w;}
+    eprintln!("LUCKY SPIN win={} bets={} {:?}",NUMS[win],bets.len(),bets.iter().map(|b|(b.1,b.2)).collect::<Vec<_>>());
+    let shown=if SEND_INDEX{win as i64}else{NUMS[win] as i64};
+    lock=Some((true,shown));
+    st.bets=bets;st.win=win;st.phase=2;st.until=now+SPIN;{let mut w=WHEEL.lock().unwrap_or_else(|e|e.into_inner());let tgt=((w[4]/360.).floor()+WHEEL_TURNS)*360.+wheel_seg(NUMS[win],now);w[0]=now;w[1]=w[4];w[2]=tgt;w[3]=1.;}
+   }else if st.phase==2{
+    let win=st.win;let bets=std::mem::take(&mut st.bets);
+    let mut paid=0u32;let mut touched:Vec<u32>=Vec::new();
+    for (id,k,amt) in bets{
+     let key=k as u8;
+     let cur=self.game.special.boxes.get(&id).and_then(|b|b.slots.get(&key)).filter(|i|i.name=="scrap").map(|i|i.amount).unwrap_or(0);
+     let stake=cur.min(amt);if stake==0{continue;}
+     let add=if k==win{stake*NUMS[k]+if STAKE_BACK{stake}else{0}}else{0};
+     let new=(cur-stake).min(1000);
+     let item=self.game.catalog.item("scrap",new,-1);
+     if let Some(b)=self.game.special.boxes.get_mut(&id){
+      if add>0{let w=b.slots.get(&WIN_SLOT).filter(|i|i.name=="scrap").map(|i|i.amount).unwrap_or(0)+add;if let Some(wi)=self.game.catalog.item("scrap",w.min(1000),-1){b.slots.insert(WIN_SLOT,wi);}}if new==0{b.slots.remove(&key);}else if let Some(it)=item{b.slots.insert(key,it);}
+     }
+     paid+=add;if !touched.contains(&id){touched.push(id);}
+    }
+    for id in touched{let _=self.box_update(None,id,now);}
+    eprintln!("LUCKY PAYOUT win={} paid={}",NUMS[win],paid);
+    sound=paid>0;lock=Some((false,0));next=Some((PAY+BET) as f32);
+    st.phase=3;st.until=now+PAY;
+   }
+  }else if (st.phase==1||st.phase==3)&&LUCKY_OPENED.swap(false,std::sync::atomic::Ordering::Relaxed){
+   st.say=now;next=Some((st.until-now).max(0.) as f32+if st.phase==3{BET as f32}else{0.});
+  }
+  {let mut w=WHEEL.lock().unwrap_or_else(|e|e.into_inner());if w[3]>0.{let t=((now-w[0])/SPIN).clamp(0.,1.);let e=1.-(1.-t).powi(3);let a=w[1]+(w[2]-w[1])*e;if (a-w[4]).abs()>0.3||t>=1.{w[4]=a;if t>=1.{w[3]=0.;}if let Ok(m)=self.wire.lucky_angle(WHEEL_ID,a as f32){for q in self.peers.values().filter(|q|q.initialized){let _=q.out.send(vec![m.clone()],now);}}}}}drop(st);
+  let mut msgs:Vec<(u32,Vec<u8>)>=Vec::new();
+  for &id in &terms{
+   if let Some((l,n))=lock{if let Ok(m)=self.wire.lucky_lock(id,COMP,l,n){msgs.push((id,m));}}
+   if let Some(s)=next{if let Ok(m)=self.wire.lucky_next(id,COMP,s){msgs.push((id,m));}}
+   if sound{if let Ok(m)=self.wire.lucky_win(id,COMP){msgs.push((id,m));}}
+  }
+  for (id,m) in msgs{
+   for q in self.peers.values().filter(|q|q.initialized&&q.player.open_box==Some(id)){let _=q.out.send(vec![m.clone()],now);}
+  }
+ }
+ fn lucky_open(&mut self,p:&mut Peer,id:u32,now:f64)->io::Result<()> {
+  if !LUCKY_SEATED.lock().unwrap_or_else(|e|e.into_inner()).contains(&p.player.id){return Ok(());}eprintln!("LUCKY OPEN player={} id={}",p.player.id,id);
+  self.game.special.ensure_lucky(id);
+  let b=&self.game.special.boxes[&id];
+  let msg=self.wire.loot_panel(p.player.id,id,b,&self.game.catalog)?;
+  p.out.send(vec![msg],now)?;
+  p.player.open_box=Some(id);{let (u,ph)=*LUCKY_T.lock().unwrap_or_else(|e|e.into_inner());if ph==1||ph==3{let s=((u-now).max(0.) as f32)+if ph==3{30.}else{0.};if let Ok(m)=self.wire.lucky_next(id,0u8,s){p.out.send(vec![m],now)?;}}}
+  Ok(())
+ }
+ fn lucky_seat(&mut self,p:&mut Peer,sid:u32,now:f64)->io::Result<()> {
+  eprintln!("SEAT CLICK player={} seat={}",p.player.id,sid);LUCKY_SEATED.lock().unwrap_or_else(|e|e.into_inner()).insert(p.player.id);
+  if p.mounted.is_some(){return Ok(());}
+  p.out.send(vec![self.wire.rpc(p.player.id,"Oxide.PlayerInteraction$$RpcMountSeat",&[wire::Value::U(sid.into())])?],now)
+ }
  fn mount(&mut self,p:&mut Peer,id:u32,now:f64)->io::Result<()> {
   if p.mounted.is_some()||!p.replicas.contains(id)||!self.game.special.parked(id)||!self.game.special.owner(id,&p.identity.id().to_ascii_uppercase())||!self.game.special.accessible(&self.game.world,id,p.player.position)||self.peers.values().any(|q|q.mounted==Some(id)){return Ok(());}
   let pos=self.game.world.get(id).ok_or_else(||error("parked object missing"))?.position;
@@ -287,7 +554,7 @@ impl Runtime{
   eprintln!("NET vehicle enter: player={}; vehicle={id}; owner_rpc=11672,41144; observer_state_only={}; uptime={now:.3}",p.player.id,p.seat_viewers.len());Ok(())
  }
  fn exit_seat(&mut self,p:&mut Peer,now:f64)->io::Result<()> {
-  let Some(id)=p.mounted.take()else{return Ok(());};let pos=self.game.world.get(id).map(|e|e.position).unwrap_or(p.player.position);
+  let Some(id)=p.mounted.take()else{LUCKY_SEATED.lock().unwrap_or_else(|e|e.into_inner()).remove(&p.player.id);let up=p.player.position.map(|x|x as f32).to_vec();p.out.send(vec![self.wire.rpc(p.player.id,"Oxide.PlayerManager$$RpcDismountSeat",&[wire::Value::Floats(up),wire::Value::Floats(vec![0.;3])])?],now)?;return Ok(());};let pos=self.game.world.get(id).map(|e|e.position).unwrap_or(p.player.position);
   self.vehicle_falls.insert(id,0.);self.game.teleport(&mut p.player,[pos[0],pos[1]+1.,pos[2]],now)?;
   let packets=self.wire.seat_transition(&p.player,id,false)?;let viewers=std::mem::take(&mut p.seat_viewers);let mut sent=0;
   p.out.send(packets.owner,now)?;
@@ -298,22 +565,69 @@ impl Runtime{
  }
  fn damage_world_object(&mut self,current:Option<&Peer>,target:u32,damage:f64,now:f64)->io::Result<bool>{
   let Some(e)=self.game.world.get(target)else{return Ok(false);};if e.health<=0.||e.animal_dead||self.zones.safe(e.position){return Ok(false);}let kind=e.kind.clone();
-  let dead=match kind.as_ref(){"animal"=>self.game.animal_damage(target,damage,now)?,"barrel"=>self.game.barrel_damage(target,damage,now)?,"piece"=>self.game.buildings.damage_piece(&mut self.game.world,target,damage)?,_ if self.game.special.owned_deployable(target)=>{let dmg=if current.is_some()&&matches!(kind.as_ref(),"storage_box"|"storage_box_large"|"furnace"){20.}else{damage};self.game.special.damage_deployable(&mut self.game.world,target,dmg,now)?},_=>return Ok(false)};
+  let dead=match kind.as_ref(){"animal"=>self.game.animal_damage(target,damage,now)?,"barrel"=>self.game.barrel_damage(target,damage,now)?,"piece"=>self.game.buildings.damage_piece(&mut self.game.world,target,damage)?,_ if self.game.special.owned_deployable(target)=>{let dmg=if current.is_some()&&matches!(kind.as_ref(),"storage_box"|"storage_box_large"|"furnace"){damage.min(20.)}else{damage};self.game.special.damage_deployable(&mut self.game.world,target,dmg,now)?},_=>return Ok(false)};
   if !matches!(kind.as_ref(),"animal"|"barrel"){if dead{self.structure_hit_at.remove(&target);}else{self.structure_hit_at.insert(target,now);}}let mut packets=Vec::new();if let Some(e)=self.game.world.get(target){packets=match kind.as_ref(){"animal"=>if dead{vec![self.wire.animal_anim(e,false)?,self.wire.animal_death(e)?]}else{vec![self.wire.animal_health(e)?]},"barrel"=>self.wire.barrel_state(e)?,"piece"=>vec![self.wire.piece_health(e)?],_=>self.wire.piece_health(e).into_iter().collect()};}
   for q in current.into_iter().chain(self.peers.values()).filter(|q|q.initialized&&q.replicas.contains(target)){let _=q.out.send(packets.clone(),now);}if kind.as_ref()=="piece"||!matches!(kind.as_ref(),"animal"|"barrel"){self.capture_extra(now);}Ok(true)
  }
+ /*TURRET1*/fn tick_turrets(&mut self,now:f64){
+  use std::cell::RefCell;use std::collections::HashMap;
+  thread_local!{static TUR:RefCell<(f64,f64,HashMap<u32,f64>,u64)>=RefCell::new((0.,0.,HashMap::new(),0x9E37_79B9_7F4A_7C15));}
+  let (go,snow_sync)=TUR.with(|t|{let mut t=t.borrow_mut();if now<t.0{return (false,false);}t.0=now+0.1;let s=now>=t.1;if s{t.1=now+3.;}(true,s)});
+  if !go{return;}
+  let dist=|a:[f64;3],b:[f64;3]|->f64{a.iter().zip(b).map(|(x,y)|(x-y).powi(2)).sum::<f64>().sqrt()};
+  let units:Vec<(u32,&'static str,[f64;3],f64,bool)>=self.game.special.boxes.iter().filter(|(_,b)|matches!(b.panel,"turret"|"guntrap"|"snowmachine")).filter_map(|(&id,b)|{let e=self.game.world.get(id)?;(e.health>0.).then_some((id,b.panel,e.position,e.yaw,b.running))}).collect();
+  for (id,panel,pos,yaw,running) in units{
+   if panel=="snowmachine"{if snow_sync&&running{if let Some(e)=self.game.world.get(id){if let Ok(m)=self.wire.snow_status(e,2){for q in self.peers.values().filter(|q|q.initialized&&q.replicas.contains(id)){let _=q.out.send(vec![m.clone()],now);}}}}continue;}
+   if !TUR.with(|t|t.borrow().2.get(&id).map_or(true,|&n|now>=n)){continue;}
+   if self.zones.safe(pos){continue;}
+   let turret=panel=="turret";let ammo=if turret{"556.bullet"}else{"shell"};
+   let Some(slot)=self.game.special.boxes.get(&id).and_then(|b|b.slots.iter().find(|(_,it)|it.name==ammo&&it.amount>0).map(|(&i,_)|i))else{if turret/*TUR2*/{if let Some(e)=self.game.world.get(id){let mut v=0f32.to_le_bytes().to_vec();v.extend(1f32.to_le_bytes());v.extend(0f32.to_le_bytes());if let Ok(m)=self.wire.comp_rpc_both(e,"AutoTurret","System.Void Oxide.AutoTurret::RpcAimDirection(UnityEngine.Vector3)",&v){for q in self.peers.values().filter(|q|q.initialized&&q.replicas.contains(id)){let _=q.out.send(m.clone(),now);}}}}continue;};
+   let eye=[pos[0],pos[1]+if turret{1.2}else{0.6},pos[2]];let range=if turret{30.}else{5.};
+   let (fx,fz)=(yaw.to_radians().sin(),yaw.to_radians().cos());let cone=if turret{0.}else{0.6};
+   let mut best:Option<(u32,f64,[f64;3])>=None;
+   for (&pid,q) in &self.peers{
+    if !q.initialized||q.player.health<=0.||q.respawn_at.is_some()||q.kick_at.is_some()||q.invisible||q.mounted.is_some()||(q.god&&self.can_cmd(q,"god"))||self.zones.safe(q.player.position){continue;}
+    let acc=q.identity.id().to_ascii_uppercase();
+    if self.game.special.owner(id,&acc)||self.game.special.boxes.iter().any(|(&cid,b)|b.panel=="cupboard"&&b.auth.contains(&acc)&&self.game.world.get(cid).is_some_and(|c|dist(c.position,pos)<30.)){continue;}
+    let mut t=q.player.position;t[1]+=1.1;let d=dist(eye,t);if !d.is_finite()||d>range{continue;}
+    let (dx,dz)=(t[0]-pos[0],t[2]-pos[2]);let h=dx.hypot(dz);if h>0.5&&(dx*fx+dz*fz)/h<cone{continue;}
+    if self.game.scene.blocks_ray(eye,t)||self.game.buildings.blocked_except(&self.game.world,eye,t,Some(id)){continue;}
+    if best.as_ref().map_or(true,|b|d<b.1){best=Some((pid,d,t));}
+   }
+   let Some((pid,d,t))=best else{if turret/*TUR2*/{if let Some(e)=self.game.world.get(id){let a=(yaw+50.*(now*0.7).sin()).to_radians();let mut v=(a.sin() as f32).to_le_bytes().to_vec();v.extend(0f32.to_le_bytes());v.extend((a.cos() as f32).to_le_bytes());if let Ok(m)=self.wire.comp_rpc_both(e,"AutoTurret","System.Void Oxide.AutoTurret::RpcAimDirection(UnityEngine.Vector3)",&v){for q in self.peers.values().filter(|q|q.initialized&&q.replicas.contains(id)){let _=q.out.send(m.clone(),now);}}}}continue;};
+   TUR.with(|x|{x.borrow_mut().2.insert(id,now+if turret{0.2}else{1.2});});
+   if let Some(b)=self.game.special.boxes.get_mut(&id){let gone=if let Some(it)=b.slots.get_mut(&slot){it.amount-=1;it.amount==0}else{false};if gone{b.slots.remove(&slot);}}
+   if let Some(b)=self.game.special.boxes.get(&id){for q in self.peers.values().filter(|q|q.initialized&&q.player.open_box==Some(id)){if let Ok(m)=self.wire.loot_slot(q.player.id,b,slot){let _=q.out.send(vec![m],now);}}}
+   let mut fxm:Vec<Vec<u8>>=Vec::new();
+   if let Some(e)=self.game.world.get(id){let dn=d.max(0.01);let v3=|v:[f64;3]|->Vec<u8>{v.iter().flat_map(|x|((*x/dn) as f32).to_le_bytes()).collect()};
+    if turret{if let Ok(m)=self.wire.comp_rpc_both(e,"AutoTurret","System.Void Oxide.AutoTurret::RpcAimDirection(UnityEngine.Vector3)",&v3([t[0]-eye[0],t[1]-eye[1],t[2]-eye[2]])){fxm.extend(m);}}
+    let sig=if turret{"System.Void Oxide.AutoTurret::RpcShotEffects()"}else{"System.Void Oxide.GunTrap::RpcShotEffects()"};
+    if let Ok(m)=self.wire.comp_rpc_both(e,if turret{"AutoTurret"}else{"GunTrap"},sig,&[]){fxm.extend(m);}}
+   if !fxm.is_empty(){for q in self.peers.values().filter(|q|q.initialized&&q.replicas.contains(id)){let _=q.out.send(fxm.clone(),now);}}
+   let raw:f32=TUR.with(|x|{let mut x=x.borrow_mut();let mut roll=||{x.3^=x.3<<13;x.3^=x.3>>7;x.3^=x.3<<17;(x.3>>11) as f64/(1u64<<53) as f64};if turret{if roll()<(1.-d/60.).clamp(0.5,0.95){12.}else{0.}}else{let mut n=0u32;for _ in 0..6{if roll()<(1.-d/5.).max(0.2){n+=1;}}n as f32*9.}});
+   if raw<=0.{continue;}
+   let Some(q)=self.peers.get_mut(&pid)else{continue;};if q.player.health<=0.{continue;}
+   let armor=revoked_state::pvp::protection(&q.player).0 as f32;let dmg=raw*(1.-armor.clamp(0.,85.)/100.);
+   q.player.health=(q.player.health-dmg).max(0.);
+   if let Ok(m)=self.wire.health(&q.player){let _=q.out.send(vec![m],now);}
+   let death=if q.player.health<=0.{q.player.open_box=None;q.pending_move=None;q.pending_aim=None;q.bag_notice_at=Some(now+1.2);eprintln!("TURRET KILL turret={id} kind={panel} target={pid}");self.wire.player_death(&q.player,if turret{"Turret"}else{"Guntrap"},if turret{"turret"}else{"guntrap"},d as f32,0).ok()}else{None};
+   if let Some(ref msgs)=death{let _=q.out.send(msgs.clone(),now);}
+   if let Err(e)=self.saves.capture(q.identity.id(),&q.player,now){eprintln!("TURRET SAVE target={pid} reason={e}");}
+   if let Some(msgs)=death{for peer in self.peers.values().filter(|x|x.initialized&&x.player.id!=pid&&x.remote_players.contains(&pid)){let _=peer.out.send(msgs.clone(),now);}}
+  }
+ }
  fn tick_world_rockets(&mut self,now:f64){
   let mut charges=Vec::new();self.world_charges.retain(|r|{if now>=r.0{charges.push((r.1,r.2));false}else{true}});
-  for (id,target) in charges{if let Some(e)=self.game.world.remove(id){self.world_rockets.push((now,e.position,target,None));}}
+  for (id,target) in charges{if let Some(e)=self.game.world.remove(id){let own=BOOMS.with(|c|{let mut m=c.borrow_mut();m.1.push(e.position);m.0.remove(&id)});self.world_rockets.push((now,e.position,target,own));}}
   let mut due=Vec::new();self.world_rockets.retain(|r|{if now>=r.0{due.push(r.clone());false}else{true}});
-  for (_,pos,direct,owner) in due{if self.zones.safe(pos){continue;}let ids:Vec<_>=self.game.world.iter().filter(|e|e.health>0.&&!e.animal_dead&&(matches!(e.kind.as_ref(),"animal"|"barrel"|"piece")||self.game.special.owned_deployable(e.id))).filter_map(|e|{if e.kind.as_ref()=="piece"{return self.game.structure_splash(e.id,pos,direct).map(|dmg|(e.id,dmg));}let d=e.position.iter().zip(pos).map(|(a,b)|(a-b).powi(2)).sum::<f64>().sqrt();if Some(e.id)==direct{return Some((e.id,200.));}let radius=6.;if d>=radius{return None;}let mut end=e.position;end[1]+=1.;if self.game.scene.blocks_ray(pos,end)||self.game.buildings.blocked_except(&self.game.world,pos,end,Some(e.id)){return None;}Some((e.id,200.*(1.-d/radius)))}).collect();
+  for (_,pos,direct,owner) in due{/*BOOMORIG*/let bmax:f64=if BOOMS.with(|c|{let mut m=c.borrow_mut();if let Some(i)=m.1.iter().position(|q|*q==pos){m.1.swap_remove(i);true}else{false}}){500.}else{250.};eprintln!("BOOMORIG max={} pos={:?}",bmax,pos);let bdmg=|d:f64|->f64{if d<=1.{bmax}else{(bmax*(1.-(d-1.)/9.)).max(0.)}};let boom:f64=if bmax>300.{2.}else{1.};if self.zones.safe(pos){continue;}let ids:Vec<_>=self.game.world.iter().filter(|e|e.health>0.&&!e.animal_dead&&(matches!(e.kind.as_ref(),"animal"|"barrel"|"piece")||self.game.special.owned_deployable(e.id))).filter_map(|e|{if e.kind.as_ref()=="piece"{return self.game.structure_splash(e.id,pos,direct).map(|dmg|(e.id,dmg));}let d=e.position.iter().zip(pos).map(|(a,b)|(a-b).powi(2)).sum::<f64>().sqrt();if Some(e.id)==direct{return Some((e.id,bmax));}if d>=10.{return None;}let mut end=e.position;end[1]+=1.;if self.game.scene.blocks_ray(pos,end)||self.game.buildings.blast_blocked(&self.game.world,pos,end,Some(e.id)){return None;}Some((e.id,bdmg(d)))}).collect();
    if let Some((attacker,name))=owner.as_ref(){
     let hits:Vec<_>=self.peers.iter().filter_map(|(&id,q)|{
      if !q.initialized||q.player.health<=0.||q.respawn_at.is_some()||q.kick_at.is_some()||q.invisible||(q.god&&self.can_cmd(q,"god"))||self.zones.safe(q.player.position){return None;}
      let mut end=q.player.position;end[1]+=1.;let d=end.iter().zip(pos).map(|(a,b)|(a-b).powi(2)).sum::<f64>().sqrt();
-     if d>=6.||self.game.scene.blocks_ray(pos,end)||self.game.buildings.blocked(&self.game.world,pos,end){return None;}
-     if Some(id)==direct&&d<1.5{return Some((id,45.,d));}
-     Some((id,(45.*(1.-d/6.)) as f32,d))
+     if d>=10.{return None;}let foot=q.player.position;let vis=[0.3f64,1.0,1.6].iter().any(|h|{let t=[foot[0] as f64,foot[1] as f64+h,foot[2] as f64];!self.game.scene.blocks_ray(pos,t)&&!self.game.buildings.blast_blocked(&self.game.world,pos,t,None)});if !vis{return None;}
+     /*BOOMARMOR*/let k={let mut def=0f32;for sl in 30u8..34{if let Some(it)=q.player.slots.get(&sl){def+=match it.name.as_str(){"wooden.helmet"=>5.,"bone.helmet"=>10.,"leather.helmet"=>12.,"metal.helmet"=>17.,"santa.hat"|"pumpkin.head"|"witch.hat"|"elf.hat"=>15.,"wood.chestplate"=>10.,"bone.chestplate"=>15.,"leather.chestplate"=>22.,"metal.chestplate"=>27.,"wooden.leggings"=>10.,"bone.leggings"=>15.,"leather.leggings"=>18.,"metal.leggings"=>22.,"wooden.sandals"=>5.,"leather.boots"=>8.,"metal.boots"=>14.,_=>0.};}}if def<=0.{def=revoked_state::pvp::protection(&q.player).0 as f32;}eprintln!("BOOMARMOR id={} def={}",id,def);1.-def.clamp(0.,85.)/100.};if Some(id)==direct{return Some((id,bmax as f32*k,d));}
+     Some((id,bdmg(d) as f32*k,d))
     }).collect();
     for (id,dmg,d) in hits{
      let Some(q)=self.peers.get_mut(&id)else{continue;};q.player.health=(q.player.health-dmg).max(0.);
@@ -322,14 +636,23 @@ impl Runtime{
      if let Some(ref msgs)=death{let _=q.out.send(msgs.clone(),now);}
      if let Err(e)=self.saves.capture(q.identity.id(),&q.player,now){eprintln!("ROCKET SAVE target={id} reason={e}");}
      if let Some(msgs)=death{for peer in self.peers.values().filter(|x|x.initialized&&x.player.id!=id&&x.remote_players.contains(&id)){let _=peer.out.send(msgs.clone(),now);}}
-     if id!=*attacker{if let Some(q)=self.peers.get(attacker){if let Ok(msg)=self.wire.rpc(q.player.id,"Oxide.PlayerManager$$RpcOnHit",&[wire::Value::Bool(false)]){let _=q.out.send(vec![msg],now);}}}
+     if id!=*attacker{if let Some(q)=self.peers.get(attacker){eprintln!("HITLOG world to={}",q.player.id);if let Ok(msg)=self.wire.rpc(q.player.id,"Oxide.PlayerManager$$RpcOnHit",&[wire::Value::Bool(false)]){let _=q.out.send(vec![msg],now);}}}
     }
    }
-   for (id,dmg) in ids{if let Err(e)=self.damage_world_object(None,id,dmg,now){eprintln!("WORLD DAMAGE target={id} reason={e}");}}
+   for (id,dmg) in ids{let dmg=dmg*boom;if let Err(e)=self.damage_world_object(None,id,dmg,now){eprintln!("WORLD DAMAGE target={id} reason={e}");}}
    let e=revoked_state::world::Entity::new(Arc::from("fx"),Arc::from("Resources/objects/Explosion.prefab"),pos,1.);if let Ok(id)=self.game.world.insert(e){let _=self.game.world.expire_at(id,((now+1.)*1000.) as u64);}
   }
  }
- fn pvp(&mut self,p:&mut Peer,_claimed:i64,hit:bool,target:u32,ranged:bool,hitbox:i64,now:f64)->io::Result<()> {
+ /*BOTHIT*/fn bot_hit(&mut self,p:&mut Peer,id:u32,dmg:f32,hitbox:i64,now:f64)->io::Result<()>{
+ let d=revoked_state::pvp::hit_damage(dmg,hitbox);
+ let dead={let Some(b)=self.bots.get_mut(&id)else{return Ok(())};b.player.health=(b.player.health-d).max(0.);eprintln!("BOTHIT id={} hp={:.1}",id,b.player.health);learn_taken(dmg as f64);if b.player.health<=0.{learn_end();}b.player.health<=0.};
+ let _=p.out.send(vec![self.wire.rpc(p.player.id,"Oxide.PlayerManager$$RpcOnHit",&[wire::Value::Bool(hitbox==revoked_state::pvp::HEAD_HITBOX)])?],now);
+ /*BOTDEATH*//*BOTDEATH2*/if dead&&BOTDEAD.lock().unwrap_or_else(|e|e.into_inner()).insert(id,now).is_none(){if let Some(bb)=self.bots.get(&id){let mut pk:Vec<Vec<u8>>=Vec::new();let wn=p.player.slots.get(&(24+p.player.selected.max(0) as u8)).map(|i|i.name.as_str().to_string()).unwrap_or_else(||"unknown".to_string());let dist=bb.player.position.iter().zip(p.player.position.iter()).map(|(a,b)|(a-b).powi(2)).sum::<f64>().sqrt() as f32;let bname=format!("TESTBOT-{}",id);if let Ok(v)=self.wire.player_death(&bb.player,&p.identity.name(),&wn,dist,hitbox){pk.extend(v);}let mut sl=bb.player.slots.clone();if let Ok(Some(_))=self.game.special.spawn_player_loot(&mut self.game.world,bb.player.position,&bname,&mut sl,now){}if !pk.is_empty(){self.bot_broadcast(p,pk,now);}}}
+ Ok(())
+ }
+ /*REC*/fn rec_w(s:&str){use std::io::Write;if let Ok(mut f)=std::fs::OpenOptions::new().create(true).append(true).open("player_profile.log"){let _=f.write_all(s.as_bytes());}}
+ fn rec_mv(pid:u32,now:f64,m:&revoked_state::session::Move,look:f32,item:&str){static L:std::sync::Mutex<f64>=std::sync::Mutex::new(0.);{let mut g=L.lock().unwrap_or_else(|e|e.into_inner());if now-*g<0.1{return}*g=now;}let sp=(m.velocity[0].powi(2)+m.velocity[2].powi(2)).sqrt();Self::rec_w(&format!("MV t={:.2} id={} st={} spd={:.2} vy={:.2} yaw={:.1} look={:.1} x={:.2} y={:.2} z={:.2} item={}\n",now,pid,m.state,sp,m.velocity[1],m.yaw,look,m.position[0],m.position[1],m.position[2],item));}
+ fn pvp(&mut self,p:&mut Peer,_claimed:i64,hit:bool,target:u32,ranged:bool,hitbox:i64,now:f64)->io::Result<()> {/*REC*/{let bp=self.bots.get(&target).map(|b|b.player.position);let it=p.player.slots.get(&(24+p.player.selected.max(0) as u8)).map(|i|i.name.as_str().to_string()).unwrap_or_default();let (d,aimok)=match bp{Some(b)=>(p.player.position.iter().zip(b.iter()).map(|(a,c)|(a-c).powi(2)).sum::<f64>().sqrt(),!matches!(revoked_state::strict_ac::aim(p.player.position,Game::yaw(&p.player),p.player.look,b,ranged,false),revoked_state::strict_ac::Aim::Reject)),None=>(-1.,false)};Self::rec_w(&format!("SH t={:.2} id={} tgt={} bot={} dist={:.1} hit={} ranged={} hitbox={} aimok={} look={:.1} item={}\n",now,p.player.id,target,bp.is_some(),d,hit,ranged,hitbox,aimok,p.player.look,it));}/*PVPDBG*/eprintln!("PVPIN target={} hit={} ranged={} bot={} safe={} hp={:.0} sel={}",target,hit,ranged,self.bots.contains_key(&target),self.zones.safe(p.player.position),p.player.health,p.player.selected);
   if !p.initialized||p.mounted.is_some()||p.player.health<=0.||self.zones.safe(p.player.position){return Ok(());}let Some(held_id)=revoked_state::pvp::selected_id(&p.player,&self.game.catalog)else{return Ok(());};let Some(a)=revoked_state::pvp::Attack::selected(&p.player,&self.game.catalog,held_id,ranged)else{if ranged&&p.player.selected>=0{p.out.send(vec![self.wire.slot(p.player.id,&p.player.slots,24+p.player.selected as u8)?],now)?;}return Ok(());};if !revoked_state::strict_ac::attack_timing_ok(ranged,now,p.last_pvp,a.cooldown){return Ok(());}if !ranged{p.last_pvp=now;}
   if ranged{let old=p.player.slots.clone();let slot=24+p.player.selected as u8;let i=p.player.slots.get_mut(&slot).unwrap();i.ammo-=1;if i.durability>0.{i.durability=(i.durability-0.5).max(0.);if i.durability==0.{p.player.slots.remove(&slot);}}p.out.send(self.wire.slot_delta(p.player.id,&old,&p.player.slots)?,now)?;let anim=self.wire.rpc(p.player.id,"PlayerWeapon$$RpcFireAnim",&[])?;for q in self.peers.values().filter(|q|q.initialized){let _=q.out.send(vec![anim.clone()],now);}}
   if !hit{return Ok(());}
@@ -339,10 +662,10 @@ impl Runtime{
    let dx=pos[0]-p.player.position[0];let dz=pos[2]-p.player.position[2];let diff=(dx.atan2(dz).to_degrees()-Game::yaw(&p.player)+180.).rem_euclid(360.)-180.;if dist>350.||self.zones.safe(pos)||(dx.hypot(dz)>2.&&diff.abs()>20.){return Ok(());}let n=(dist/4.).ceil().max(1.) as usize;
    let clear=(0..n).all(|i|{let a=std::array::from_fn(|k|a0[k]+(b0[k]-a0[k])*i as f64/n as f64);let b=std::array::from_fn(|k|a0[k]+(b0[k]-a0[k])*(i+1) as f64/n as f64);!self.game.scene.blocks_ray(a,b)&&!self.game.buildings.blocked_except(&self.game.world,a,b,Some(target))&&self.game.terrain.height(b[0],b[2]).is_some_and(|h|h<=b[1]+1.)});
    if !clear{return Ok(());}
-   let damage=if e.kind.as_ref()=="piece"{0.35}else{f64::from(a.damage)};if self.damage_world_object(Some(p),target,damage,now).unwrap_or(false){p.out.send(vec![self.wire.rpc(p.player.id,"Oxide.PlayerManager$$RpcOnHit",&[wire::Value::Bool(false)])?],now)?;}
+   /*BARRELGUN*/let damage=if matches!(e.kind.as_ref(),"animal")||(e.kind.as_ref()=="barrel"&&!ranged){f64::from(a.damage)}else if a.cooldown<0.2{0.75}else if a.cooldown<0.4{0.8}else if a.cooldown<0.8{2.5}else{2.75};if self.damage_world_object(Some(p),target,damage,now).unwrap_or(false){p.out.send(vec![self.wire.rpc(p.player.id,"Oxide.PlayerManager$$RpcOnHit",&[wire::Value::Bool(false)])?],now)?;}
    return Ok(());
   }
-  let Some(q)=self.peers.get(&target)else{return Ok(());};if !q.initialized||q.respawn_at.is_some()||q.kick_at.is_some()||(q.god&&self.can_cmd(q,"god"))||q.invisible||q.mounted.is_some(){return Ok(());}let Some(dmg)=revoked_state::pvp::damage(&self.game,&self.zones,&p.player,&q.player,a)else{return Ok(());};
+  if self.bots.contains_key(&target){let Some(dmg)=revoked_state::pvp::damage(&self.game,&self.zones,&p.player,&self.bots[&target].player,a)else{return Ok(());};return self.bot_hit(p,target,dmg,hitbox,now);}let Some(q)=self.peers.get(&target)else{return Ok(());};if !q.initialized||q.respawn_at.is_some()||q.kick_at.is_some()||(q.god&&self.can_cmd(q,"god"))||q.invisible||q.mounted.is_some(){return Ok(());}let Some(dmg)=revoked_state::pvp::damage(&self.game,&self.zones,&p.player,&q.player,a)else{return Ok(());};
   let verdict=revoked_state::strict_ac::aim(p.player.position,Game::yaw(&p.player),p.player.look,q.player.position,ranged,hitbox==revoked_state::pvp::HEAD_HITBOX);
   let hitbox=match verdict{revoked_state::strict_ac::Aim::Reject=>{if p.ac_evidence.observe_combat(now){eprintln!("AC HIT REJECT player={} target={} reason=server_ray",p.player.id,target);}return Ok(());},revoked_state::strict_ac::Aim::Head=>revoked_state::pvp::HEAD_HITBOX,revoked_state::strict_ac::Aim::Body=>if hitbox==revoked_state::pvp::HEAD_HITBOX{-1}else{hitbox}};
   self.apply_pvp_damage(p,target,dmg,hitbox,now)}
@@ -352,7 +675,7 @@ impl Runtime{
   let weapon=p.player.slots.get(&(24+p.player.selected.max(0) as u8)).map(|i|i.name.as_str()).unwrap_or("unknown");
   let distance=p.player.position.iter().zip(q.player.position).map(|(a,b)|(a-b).powi(2)).sum::<f64>().sqrt() as f32;
   q.player.health=(q.player.health-dmg).max(0.);let dead=q.player.health<=0.;let _=q.out.send(vec![self.wire.health(&q.player)?],now);
-  let _=p.out.send(vec![self.wire.rpc(p.player.id,"Oxide.PlayerManager$$RpcOnHit",&[wire::Value::Bool(head)])?],now);
+  eprintln!("HITLOG player to={} head={}",p.player.id,head);/*HITLOG*/let _=p.out.send(vec![self.wire.rpc(p.player.id,"Oxide.PlayerManager$$RpcOnHit",&[wire::Value::Bool(head)])?],now);
   let mut death=Vec::new();if dead{q.player.open_box=None;q.pending_move=None;q.pending_aim=None;q.bag_notice_at=Some(now+1.2);death=self.wire.player_death(&q.player,p.identity.name(),weapon,distance,hitbox)?;let _=q.out.send(death.clone(),now);eprintln!("PLAYER DEATH id={target} attacker={} weapon={weapon} hitbox={hitbox}",p.player.id);}
   if let Err(e)=self.saves.capture(q.identity.id(),&q.player,now){eprintln!("PLAYER SAVE id={target}: {e}");}
   if dead{if p.remote_players.contains(&target){let _=p.out.send(death.clone(),now);}for peer in self.peers.values().filter(|x|x.initialized&&x.player.id!=target&&x.remote_players.contains(&target)){let _=peer.out.send(death.clone(),now);}}
@@ -372,6 +695,8 @@ impl Runtime{
   if matches!(&cmd.action,Action::ResetCharacter){if !p.initialized||now-p.last_respawn<3.||p.god&&self.can_cmd(p,"god"){return Ok(());}if p.player.health<=0.{return self.respawn(p,None,now);}p.player.health=0.;p.pending_move=None;p.player.open_box=None;return self.game_over(p,now);}
   // Match SOLO default REVOKED_BLOCK_CLIENT_FX=1: client effects are never relayed.
   if matches!(&cmd.action,Action::IgnoredClientFx){return Ok(());}
+  if let Action::Pickup(sid)|Action::InteractComponent(sid,_)=&cmd.action{if (1000008..=1000013).contains(sid){if p.initialized{return self.lucky_seat(p,*sid,now);}return Ok(());}if (1000001..1000008).contains(sid){eprintln!("TERMINAL CLICK player={} id={} act={:?}",p.player.id,sid,&cmd.action);if p.initialized{return self.lucky_open(p,*sid,now);}}}
+  if p.player.open_box.map_or(false,|ob|(1000001..1000008).contains(&ob))&&matches!(&cmd.action,Action::Drag(..)|Action::Split(..)|Action::ExternalDrag(..)|Action::ExternalDrop(..)|Action::Drop(..)|Action::Consume(..)|Action::StopLoot|Action::InteractComponent(..)){eprintln!("BET ACT player={} act={:?}",p.player.id,&cmd.action);}
   if matches!(&cmd.action,Action::ExitSeat){if p.initialized{return self.exit_seat(p,now);}return Ok(());}
   if p.mounted.is_some()&&!matches!(&cmd.action,Action::Chat(_)|Action::Console(_)|Action::ClientInfo(..)){return Ok(());}
   if (p.invisible||p.motion.active())&&!matches!(&cmd.action,Action::Ready|Action::Move(_)|Action::Look(_)|Action::Chat(_)|Action::Console(_)|Action::ClientInfo(..)|Action::Respawn(_)){return Ok(());}
@@ -385,7 +710,7 @@ impl Runtime{
    if (0..6).contains(&p.player.selected)&&p.player.slots.get(&(24+p.player.selected as u8)).is_some_and(|i|i.name=="explosive.charge"){
     if self.world_charges.len()>=128||p.mounted.is_some(){return Ok(());}
     match self.game.place_game_charge_target(&mut p.player,origin,angles,now){
-     Ok((id,target))=>{self.world_charges.push((now+10.,id,target));p.last_pvp=now;self.saves.capture(p.identity.id(),&p.player,now)?;let mut own=self.wire.slot_delta(p.player.id,&old,&p.player.slots)?;let visual=spawn_wire::weapon_delta(&p.player,&self.visuals).map_err(werr)?;let anim=self.wire.rpc(p.player.id,"PlayerWeapon$$RpcFireAnim",&[])?;own.extend([visual.clone(),anim.clone()]);p.out.send(own,now)?;for q in self.peers.values().filter(|q|q.initialized){let _=q.out.send(vec![visual.clone(),anim.clone()],now);}}
+     Ok((id,target))=>{/*BOOMORIG*/BOOMS.with(|c|{c.borrow_mut().0.insert(id,(p.player.id,p.identity.name().to_string()));});self.world_charges.push((now+10.,id,target));p.last_pvp=now;self.saves.capture(p.identity.id(),&p.player,now)?;let mut own=self.wire.slot_delta(p.player.id,&old,&p.player.slots)?;let visual=spawn_wire::weapon_delta(&p.player,&self.visuals).map_err(werr)?;let anim=self.wire.rpc(p.player.id,"PlayerWeapon$$RpcFireAnim",&[])?;own.extend([visual.clone(),anim.clone()]);p.out.send(own,now)?;for q in self.peers.values().filter(|q|q.initialized){let _=q.out.send(vec![visual.clone(),anim.clone()],now);}}
      Err(e)=>eprintln!("GAME CHARGE REJECT player={} reason={e}",p.player.id),
     }return Ok(());
    }
@@ -429,7 +754,7 @@ impl Runtime{
     if matches!(parts.first().copied(),Some("shop"|"buy"|"balance")){if !p.initialized||p.player.health<=0.||p.invisible||p.motion.active(){return Ok(());}let old=p.player.slots.clone();let answer=match parts.as_slice(){["shop"]=>format!("Баланс: {} | {} | /buy <предмет>",p.player.coins,self.game.shop.describe()),["balance"]=>format!("Баланс: {} монет",p.player.coins),["buy",name]=>{let name=self.game.shop.canonical(&self.game.catalog,name).unwrap_or(name).to_string();match self.game.shop.price(&name){Some(price)=>match self.game.shop.buy(&mut p.player,&self.game.catalog,&name,price){Ok(())=>{self.saves.capture(p.identity.id(),&p.player,now)?;format!("Куплено: {name}; баланс {}",p.player.coins)},Err(e)=>e.to_string()},None=>"Предмет отсутствует в магазине".into()}},_=>"/shop /buy <предмет> /balance".into()};let mut msgs=self.wire.slot_delta(p.player.id,&old,&p.player.slots)?;msgs.push(self.wire.balance(&p.player)?);msgs.push(self.wire.server_chat(p.player.id,&answer)?);return p.out.send(msgs,now);}
     if matches!(parts.first().copied(),Some("kit"|"kits")){if !p.initialized||p.player.health<=0.||p.invisible||p.motion.active(){return Ok(());}let old=p.player.slots.clone();let name=parts.get(1).copied().unwrap_or("");let answer=self.kits.redeem(&mut p.player,&self.game.catalog,p.identity.id(),name,unix()? as u64).unwrap_or_else(|e|e.to_string());if old!=p.player.slots{self.saves.capture(p.identity.id(),&p.player,now)?;self.capture_extra(now);p.out.send(self.wire.slot_delta(p.player.id,&old,&p.player.slots)?,now)?;}return p.out.send(vec![self.wire.server_chat(p.player.id,&answer)?],now);}
     let answer=match parts.as_slice(){["adminpanel"]=>{if !self.can_cmd(p,"help"){"Нет прав доступа к админ-панели".into()}else{let groups=[("Игроки",[("tp","/tp <игрок>"),("tphere","/tphere <игрок>"),("kick","/kick <игрок> <причина>"),("ban","/ban <игрок> <время> <причина>"),("unban","/unban <ID>"),("mute","/mute <игрок> <время> <причина>")].as_slice()),("Сервер",[("save","/save"),("day","/day"),("night","/night"),("banlist","/banlist"),("items","/items"),("heal","/heal")].as_slice())];let mut lines=vec!["ADMIN PANEL | 8877".to_string()];for (group,cmds) in groups{let allowed=cmds.iter().filter(|(name,_)|self.can_cmd(p,name)).map(|(_,hint)|*hint).collect::<Vec<_>>();if !allowed.is_empty(){lines.push(format!("{group}: {}",allowed.join(" | ")));}}eprintln!("ADMIN_PANEL opened player={}",p.player.id);lines.join("\n")}},["help"|"команды"] if self.can_cmd(p,"help")&&self.is_admin(p.identity.id())=>"/help /pos /list /kit /link /tgcode; DEV: /ban /unban /banlist /mute /unmute /day /night /time /hide /name /admin /moderator /media /acnormal /god /kitpvp /team /workbench /item /give /items /tp /tphere /bringall /spawn /spawns /addspawn /delspawn /tpspawn /repair /ammo /clear /heal /healall /hp /recycler /delcycler /furnace /anvil /box /put /take /cupboard /vending /bag /buggy /copter /starter /coins /givecoins /animal /crates /prefabs /kick /save /respawn /place /piece /upgrade /zones /zone /delzone /teamsync /skins".to_owned()+if self.is_dev(p.identity.id()){" /invis /vanish /fly /noclip /speed /map /createpos /delpos /col /wall /cols /delcol /dev /devs"}else{""},["help"|"команды"] if self.can_cmd(p,"help")=>"/help /tp /tphere /tpspawn /item /give /god /ban /unban /banlist".into(),["help"|"команды"]=>"/help /pos /list /kit /link /tgcode".into(),["pos"]=>format!("Position: {:.2} {:.2} {:.2}",p.player.position[0],p.player.position[1],p.player.position[2]),["list"]=>std::iter::once(p.identity.name()).chain(self.peers.values().filter(|q|q.initialized).map(|q|q.identity.name())).collect::<Vec<_>>().join(", "),
-    ["save"] if self.can_cmd(p,"save")=>{self.saves.capture(p.identity.id(),&p.player,now)?;self.capture_active(now);self.capture_extra(now);"Сохранение мира и игроков поставлено в очередь".into()},_=>match self.dev_cmd(p,&parts,now){Ok(Some(v))=>v,Ok(None)=>"Команда не реализована или нет прав".into(),Err(e)=>e.to_string()}};
+    ["save"] if self.can_cmd(p,"save")=>{self.saves.capture(p.identity.id(),&p.player,now)?;self.capture_active(now);self.capture_extra(now);"Сохранение мира и игроков поставлено в очередь".into()},_=>match /*BOTROUTE*/(if matches!(parts.first().copied(),Some("spawnbot"|"removebot"|"botarmor"|"botitem"))&&self.is_dev(p.identity.id()){{/*BOTFULL*/let r=self.bot_cmd(p,&parts,now);if parts.first().copied()==Some("spawnbot")&&r.is_ok(){let _=self.bot_cmd(p,&["botitem","hunting.rifle"],now);let _=self.bot_cmd(p,&["botarmor","on"],now);}r.map(Some)}}else{self.dev_cmd(p,&parts,now)}){Ok(Some(v))=>v,Ok(None)=>"Команда не реализована или нет прав".into(),Err(e)=>e.to_string()}};
     return p.out.send(vec![self.wire.server_chat(p.player.id,&answer)?],now);
    }
    if let Some(m)=self.moderation.mute(p.identity.id(),unix()?){eprintln!("CHAT_REJECT seq={seq} reason=muted");return p.out.send(vec![self.wire.server_chat(p.player.id,&format!("Вы в муте {}. Причина: {}",m.span(unix()?),m.reason))?],now);}
@@ -455,20 +780,37 @@ impl Runtime{
     Action::ShopAdd(id,item,amount,cost,price)=>{if p.replicas.contains(*id)&&p.player.open_box==Some(*id)&&self.game.special.accessible(&self.game.world,*id,p.player.position)&&self.game.special.allowed(*id,&acc)&&self.game.special.shop_add(*id,&acc,&self.game.catalog,item,*amount,cost,*price).is_ok(){self.capture_extra(now);self.shop_refresh(p,*id,now)?;}return Ok(());},
     Action::ShopRemove(id,order)=>{if p.replicas.contains(*id)&&p.player.open_box==Some(*id)&&self.game.special.accessible(&self.game.world,*id,p.player.position)&&self.game.special.allowed(*id,&acc)&&self.game.special.shop_remove(*id,&acc,*order).is_ok(){self.capture_extra(now);self.shop_refresh(p,*id,now)?;}return Ok(());},
     Action::ShopBuy(id,order,n)=>{if p.replicas.contains(*id)&&p.player.open_box==Some(*id)&&self.game.special.allowed(*id,&acc)&&self.game.special.accessible(&self.game.world,*id,p.player.position){let old=p.player.slots.clone();match self.game.special.shop_buy(*id,&mut p.player.slots,&self.game.catalog,*order,*n){Ok(())=>{self.saves.capture(p.identity.id(),&p.player,now)?;self.capture_extra(now);p.out.send(self.wire.slot_delta(p.player.id,&old,&p.player.slots)?,now)?;self.box_update(Some(p),*id,now)?;self.shop_refresh(p,*id,now)?;},Err(e)=>p.out.send(vec![self.wire.server_chat(p.player.id,&e.to_string())?],now)?}}return Ok(());},
-    Action::StopLoot=>{if let Some(id)=p.player.open_box.take(){if self.game.special.boxes.get(&id).is_some_and(|b|b.panel=="playerloot"){self.remove_empty_container(p,id,now)?;}}return Ok(());},
+    Action::StopLoot=>{if let Some(id)=p.player.open_box.take(){/*LUCKY_CLOSE*/if self.game.special.boxes.get(&id).is_some_and(|b|b.panel=="terminal"){let (u,ph)=*LUCKY_T.lock().unwrap_or_else(|e|e.into_inner());if ph==1||ph==3{let s=((u-now).max(0.) as f32)+if ph==3{30.}else{0.};if let Ok(m)=self.wire.lucky_next(id,0u8,s){p.out.send(vec![m],now)?;}}}if self.game.special.boxes.get(&id).is_some_and(|b|b.panel=="playerloot"){self.remove_empty_container(p,id,now)?;}}return Ok(());},
     Action::Pickup(id)|Action::InteractComponent(id,_) if p.player.selected>=0&&p.player.slots.get(&(24+p.player.selected as u8)).is_some_and(|it|matches!(it.name.as_str(),"keylock"|"codelock"))&&self.lock_target_for(p,*id,p.player.position)==Some(*id)=>{let owner=p.player.id;return self.apply(p,Command{owner,action:Action::Keylock(*id)},now,now);},
     Action::Pickup(id)|Action::InteractComponent(id,_) if self.game.buildings.door(*id).is_some()=>{return self.door_interact(p,*id,now);},
     Action::InteractComponent(id,comp) if self.game.world.get(*id).is_some_and(|e|e.kind.as_ref()=="mining_quarry")=>{return self.open_box(p,if *comp==1{*id}else{revoked_state::special::QUARRY_FUEL_BASE+*id},now);},
     Action::Pickup(id) if self.game.world.get(*id).is_some_and(|e|e.kind.as_ref()=="mining_quarry")=>{return self.open_box(p,revoked_state::special::QUARRY_FUEL_BASE+*id,now);},
-    Action::Pickup(id)|Action::InteractComponent(id,_) if self.game.special.boxes.contains_key(id)=>{return self.open_box(p,*id,now);},
+    Action::InteractComponent(id,comp) if {let k=self.game.world.get(*id).map(|e|{let k:&str=e.kind.as_ref();k.to_string()});eprintln!("ICLOG interact id={} comp={} kind={:?}",id,comp,k);false}=>{}
+ Action::Pickup(id) if {let k=self.game.world.get(*id).map(|e|{let k:&str=e.kind.as_ref();k.to_string()});eprintln!("ICLOG pickup id={} kind={:?}",id,k);false}=>{}
+ Action::Pickup(id)|Action::InteractComponent(id,_) if self.game.world.get(*id).is_some_and(|e|e.kind.as_ref()=="candles")=>{/*LAMP1 LAMP2*/
+  use std::cell::RefCell;use std::collections::HashSet;
+  thread_local!{static LAMP:RefCell<HashSet<u32>>=RefCell::new(HashSet::new());}
+  let id=*id;
+  let on=LAMP.with(|s|{let mut s=s.borrow_mut();if s.remove(&id){false}else{s.insert(id);true}});
+  let mut msgs:Vec<Vec<u8>>=Vec::new();
+  if let Some(e)=self.game.world.get(id){
+   match self.wire.lamp_state(e,on){Ok(m)=>msgs.push(m),Err(er)=>eprintln!("CANDLE no Lamp id={id} err={er}")}
+   if let Ok(m)=self.wire.comp_rpc_all(e,"System.Void Oxide.Lamp::RpcInteract(System.Boolean)",&[u8::from(on)]){msgs.extend(m);}
+  }
+  eprintln!("CANDLE id={id} on={on} msgs={}",msgs.len());
+  if !msgs.is_empty(){let _=p.out.send(msgs.clone(),now);for q in self.peers.values().filter(|q|q.initialized&&q.replicas.contains(id)){let _=q.out.send(msgs.clone(),now);}}
+  return Ok(());
+ }
+ Action::Pickup(id)|Action::InteractComponent(id,_) if self.game.special.boxes.contains_key(id)=>{return self.open_box(p,*id,now);},
+    Action::Pickup(id)|Action::InteractComponent(id,_) if (1000001u32..=1000007u32).contains(id)=>{eprintln!("WHEEL CLICK id={} action={:?}",id,cmd.action);return Ok(());},
     Action::InteractComponent(_,_)=>return Ok(()),
     Action::SwitchRecycler(id,on)=>{if p.replicas.contains(*id)&&p.player.open_box==Some(*id)&&self.game.special.accessible(&self.game.world,*id,p.player.position)&&self.game.special.switch(*id,*on,now).is_ok(){self.recycler_anim(Some(p),*id,now)?;}return Ok(());},
     Action::SwitchFire(id,on)=>{if p.replicas.contains(*id)&&p.player.open_box==Some(*id)&&self.game.special.accessible(&self.game.world,*id,p.player.position)&&self.game.special.fire(*id,*on,now).is_ok(){self.recycler_anim(Some(p),*id,now)?;}return Ok(());},
     Action::RepairStation(id)=>{if p.replicas.contains(*id)&&self.game.world.get(*id).is_some_and(|e|e.kind.as_ref()=="piece"){if self.structure_hit_at.get(id).is_some_and(|t|now-*t<8.){return Ok(());}let old=p.player.slots.clone();let acc=p.identity.id().to_ascii_uppercase();match self.game.repair_building(&mut p.player,&acc,*id){Ok(())=>{let e=self.game.world.get(*id).ok_or_else(||error("missing repaired piece"))?;let msg=self.wire.piece_health(e)?;p.out.send(vec![msg.clone()],now)?;p.out.send(self.wire.slot_delta(p.player.id,&old,&p.player.slots)?,now)?;for q in self.peers.values().filter(|q|q.initialized&&q.replicas.contains(*id)){let _=q.out.send(vec![msg.clone()],now);}self.capture_extra(now);self.saves.capture(p.identity.id(),&p.player,now)?;},Err(e)=>eprintln!("STRUCT REPAIR REJECT player={} target={} reason={e}",p.player.id,id)}return Ok(());}if p.replicas.contains(*id)&&p.player.open_box==Some(*id)&&self.game.special.accessible(&self.game.world,*id,p.player.position)&&self.game.special.repair(*id,&self.game.catalog).is_ok(){self.box_update(Some(p),*id,now)?;}return Ok(());},
     Action::Keylock(id)=>{let door=self.game.buildings.door(*id).is_some();if p.replicas.contains(*id)&&(self.game.special.accessible(&self.game.world,*id,p.player.position)||self.game.buildings.door_reach(*id,p.player.position)){let old=p.player.slots.clone();let mount=self.game.buildings.lock_visual(*id).or_else(||self.game.special.lock_visual(*id)).is_none();if mount&&!self.game.world.get(*id).is_some_and(|e|self.game.special.can_build(&self.game.world,e.position,&acc)){return Ok(());}let held=if mount&&(0..6).contains(&p.player.selected){let s=24+p.player.selected as u8;p.player.slots.get(&s).filter(|i|matches!(i.name.as_str(),"keylock"|"codelock")).map(|_|s)}else{None};let mut slots=p.player.slots.clone();if let Some(s)=held{slots.retain(|&i,it|i==s||!matches!(it.name.as_str(),"keylock"|"codelock"));}let result=if door{self.game.buildings.keylock(*id,&acc,&mut slots)}else{self.game.special.keylock(*id,&acc,&mut slots)};if result.is_ok(){if let Some(s)=held{match slots.remove(&s){Some(i)=>{p.player.slots.insert(s,i);},None=>{p.player.slots.remove(&s);}}}else{p.player.slots=slots;}}match result{Ok(keypad)=>{self.lock_visual(p,*id,mount,now)?;self.saves.capture(p.identity.id(),&p.player,now)?;self.capture_extra(now);p.out.send(self.wire.slot_delta(p.player.id,&old,&p.player.slots)?,now)?;if p.player.selected>=0&&old.get(&(24+p.player.selected as u8))!=p.player.slots.get(&(24+p.player.selected as u8)){let msg=spawn_wire::weapon_delta(&p.player,&self.visuals).map_err(werr)?;p.out.send(vec![msg.clone()],now)?;for q in self.peers.values(){let _=q.out.send(vec![msg.clone()],now);}}if keypad{p.lock_target=Some(*id);p.out.send(vec![self.wire.rpc(p.player.id,"Oxide.PlayerInteraction$$RpcShowKeypadUI",&[])?],now)?;}else{p.out.send(vec![self.wire.server_chat(p.player.id,"Lock updated")?],now)?;}},Err(e)=>{eprintln!("LOCK reject target={id} player={} reason={e}",p.player.id);p.out.send(vec![self.wire.server_chat(p.player.id,&format!("Замок: {e}"))?],now)?}}}return Ok(());},
     Action::EnterLockCode(code)=>{if now<p.next_code{return Ok(());}p.next_code=now+0.5;if let Some(id)=p.lock_target{let door=self.game.buildings.door(id).is_some();if !p.replicas.contains(id)||!(self.game.special.accessible(&self.game.world,id,p.player.position)||self.game.buildings.door_reach(id,p.player.position)){p.lock_target=None;return Ok(());}let result=if door{self.game.buildings.enter_code(id,&acc,code)}else{self.game.special.enter_code(id,&acc,code)};if result.is_ok(){self.lock_visual(p,id,false,now)?;self.capture_extra(now);p.code_fails=0;p.lock_target=None;p.out.send(vec![self.wire.rpc(p.player.id,"Oxide.PlayerInteraction$$RpcHideKeypadUI",&[])?],now)?;return if door{p.door_after_code=Some((id,now+0.3));Ok(())}else{self.open_box(p,id,now)};}p.code_fails=p.code_fails.saturating_add(1);if p.code_fails>=5{p.next_code=now+10.;p.code_fails=0;}p.out.send(vec![self.wire.server_chat(p.player.id,"Incorrect code")?],now)?;}return Ok(());},
-    Action::ExternalDrop(c,i)=>{if let Some(id)=p.player.open_box{if p.replicas.contains(revoked_state::special::box_world_id(id))&&self.game.special.allowed(id,&acc)&&self.game.special.accessible(&self.game.world,id,p.player.position){let panel=self.game.special.boxes[&id].panel;if panel=="shop"&&!self.game.special.owner(id,&acc){return Ok(());}if let Some((true,slot))=Self::box_slot(panel,c,*i){if self.game.drop_box_slot(&p.player,id,slot,now).is_ok(){self.capture_extra(now);}self.box_delta(p,id,&[slot],now)?;self.remove_empty_container(p,id,now)?;if panel=="cupboard"{self.sync_cupboards(Some(p),now,false);}}}else{p.player.open_box=None;}}return Ok(());},
-    Action::ExternalDrag(a,i,b,j)=>{if let Some(id)=p.player.open_box{if p.replicas.contains(revoked_state::special::box_world_id(id))&&self.game.special.allowed(id,&acc)&&self.game.special.accessible(&self.game.world,id,p.player.position){let panel=self.game.special.boxes[&id].panel;if panel=="shop"&&!self.game.special.owner(id,&acc){return Ok(());}if let (Some(src),Some(dst))=(Self::box_slot(panel,a,*i),Self::box_slot(panel,b,*j)){let old=p.player.slots.clone();let transfer=self.game.special.drag(id,&mut p.player.slots,&self.game.catalog,src,dst);let changed=transfer.is_ok();let mut own=Vec::new();let mut external=Vec::new();for (is_box,slot) in [src,dst]{if is_box{if !external.contains(&slot){external.push(slot);}}else{own.push(self.wire.slot(p.player.id,&p.player.slots,slot)?);}}if let Err(e)=&transfer{if panel=="cupboard"{own.push(self.wire.server_chat(p.player.id,&format!("Шкаф: {e}. Разрешены дерево, камень и металл."))?);}}if changed{self.saves.capture(p.identity.id(),&p.player,now)?;self.capture_extra(now);}p.out.send(own,now)?;self.box_delta(p,id,&external,now)?;if changed{if panel=="cupboard"{self.sync_cupboards(Some(p),now,false);}self.remove_empty_container(p,id,now)?;if let Some(msg)=spawn_wire::armor_delta(p.player.id,&old,&p.player.slots,&self.visuals).map_err(werr)?{self.bot_broadcast(p,vec![msg],now);}if p.player.selected>=0&&old.get(&(24+p.player.selected as u8))!=p.player.slots.get(&(24+p.player.selected as u8)){let msg=spawn_wire::weapon_delta(&p.player,&self.visuals).map_err(werr)?;self.bot_broadcast(p,vec![msg],now);}}}else{eprintln!("LOOT slot mismatch panel={panel} src={a}:{i} dst={b}:{j}");let slots=(0..34).map(|i|self.wire.slot(p.player.id,&p.player.slots,i)).collect::<io::Result<Vec<_>>>()?;p.out.send(slots,now)?;self.box_update(Some(p),id,now)?;}}else{p.player.open_box=None;}}return Ok(());},
+    Action::ExternalDrop(c,i)=>{if let Some(id)=p.player.open_box{if (p.replicas.contains(revoked_state::special::box_world_id(id))||self.game.special.boxes.get(&id).is_some_and(|b|b.panel=="terminal"))&&self.game.special.allowed(id,&acc)&&self.game.special.accessible(&self.game.world,id,p.player.position){let panel=self.game.special.boxes[&id].panel;if panel=="shop"&&!self.game.special.owner(id,&acc){return Ok(());}if let Some((true,slot))=Self::box_slot(panel,c,*i){if self.game.drop_box_slot(&p.player,id,slot,now).is_ok(){self.capture_extra(now);}self.box_delta(p,id,&[slot],now)?;self.remove_empty_container(p,id,now)?;if panel=="cupboard"{self.sync_cupboards(Some(p),now,false);}}}else{p.player.open_box=None;}}return Ok(());},
+    Action::ExternalDrag(a,i,b,j)=>{eprintln!("DRAG {a}:{i}->{b}:{j} open={:?}",p.player.open_box);if let Some(id)=p.player.open_box{eprintln!("DRAGCHK repl={} allow={} acc={}",p.replicas.contains(revoked_state::special::box_world_id(id)),self.game.special.allowed(id,&acc),self.game.special.accessible(&self.game.world,id,p.player.position));if (p.replicas.contains(revoked_state::special::box_world_id(id))||self.game.special.boxes.get(&id).is_some_and(|b|b.panel=="terminal"))&&self.game.special.allowed(id,&acc)&&self.game.special.accessible(&self.game.world,id,p.player.position){let panel=self.game.special.boxes[&id].panel;if panel=="shop"&&!self.game.special.owner(id,&acc){return Ok(());}if let (Some(src),Some(dst))=(Self::box_slot(panel,a,*i),Self::box_slot(panel,b,*j)){let old=p.player.slots.clone();let transfer=self.game.special.drag(id,&mut p.player.slots,&self.game.catalog,src,dst);let changed=transfer.is_ok();let mut own=Vec::new();let mut external=Vec::new();for (is_box,slot) in [src,dst]{if is_box{if !external.contains(&slot){external.push(slot);}}else{own.push(self.wire.slot(p.player.id,&p.player.slots,slot)?);}}if let Err(e)=&transfer{if panel=="cupboard"{own.push(self.wire.server_chat(p.player.id,&format!("Шкаф: {e}. Разрешены дерево, камень и металл."))?);}}if changed{self.saves.capture(p.identity.id(),&p.player,now)?;self.capture_extra(now);}p.out.send(own,now)?;self.box_delta(p,id,&external,now)?;if changed{if panel=="cupboard"{self.sync_cupboards(Some(p),now,false);}self.remove_empty_container(p,id,now)?;if let Some(msg)=spawn_wire::armor_delta(p.player.id,&old,&p.player.slots,&self.visuals).map_err(werr)?{self.bot_broadcast(p,vec![msg],now);}if p.player.selected>=0&&old.get(&(24+p.player.selected as u8))!=p.player.slots.get(&(24+p.player.selected as u8)){let msg=spawn_wire::weapon_delta(&p.player,&self.visuals).map_err(werr)?;self.bot_broadcast(p,vec![msg],now);}}}else{eprintln!("LOOT slot mismatch panel={panel} src={a}:{i} dst={b}:{j}");let slots=(0..34).map(|i|self.wire.slot(p.player.id,&p.player.slots,i)).collect::<io::Result<Vec<_>>>()?;p.out.send(slots,now)?;self.box_update(Some(p),id,now)?;}}else{p.player.open_box=None;}}return Ok(());},
     _=>{}
    }
   }
@@ -476,9 +818,9 @@ impl Runtime{
   // delta scans off the highest-frequency command path.
   if let Action::Move(m)=&cmd.action{
    if !p.initialized{return Ok(());}
-   let mut m=m.clone();
+   let mut m=m.clone();/*MVLOG*/{static LS:std::sync::atomic::AtomicU8=std::sync::atomic::AtomicU8::new(255);if LS.swap(m.state,std::sync::atomic::Ordering::Relaxed)!=m.state{eprintln!("MVSTATE state={} vel_xz={:.2} vel_y={:.2} dy={:.2}",m.state,(m.velocity[0].powi(2)+m.velocity[2].powi(2)).sqrt(),m.velocity[1],m.position[1]-p.player.position[1]);}}
    if p.motion.active()&&self.is_dev(p.identity.id())&&!p.ac_normal{let lift=if p.motion.flying(){(-m.velocity[1]*0.05).clamp(0.,6.)}else{0.};if let Ok(mut pos)=self.game.dev_motion(&mut p.player,&mut m,p.motion,now){pos[1]+=lift;let msg=self.wire.rpc(p.player.id,"Oxide.PlayerManager$$RpcForcePosition",&[wire::Value::Floats(pos.map(|v|v as f32).to_vec())])?;p.out.send(vec![msg],now)?;if !p.invisible{p.pending_move=Some(m);}}else{p.out.send(vec![self.wire.force_position(&p.player)?],now)?;}return Ok(());}
-   match self.game.dispatch(&mut p.player,cmd,motion_now){
+   {let it=p.player.slots.get(&(24+p.player.selected.max(0) as u8)).map(|i|i.name.as_str().to_string()).unwrap_or_default();Self::rec_mv(p.player.id,now,&m,p.player.look,&it);}match self.game.dispatch(&mut p.player,cmd,motion_now){
     Ok(Outcome::Moved)=>{m.position=p.player.position;m.yaw=m.yaw.rem_euclid(360.);if !p.invisible{p.pending_move=Some(m);}},
     Err(e)=>{let reason=match e.to_string().as_str(){"strict speed budget"|"sustained speed"=>Some("speed"),"jump height"=>Some("jump"),"unsupported ascent"|"unsupported hover"=>Some("flight"),"static map obstacle"=>Some("wallhack"),"native construction obstacle"=>Some("construction"),_=>None};if let Some(reason)=reason{if now-motion_now<=0.15&&p.ac_evidence.record(now,reason){let text=network_wire::server_notice(&format!("AntiCheat: {reason}"));let msg=self.wire.rpc(p.player.id,"Oxide.PlayerManager$$TargetKick",&[wire::Value::String(Some(text))])?;let _=p.out.send(vec![msg],now);p.kick_at=Some(now+0.4);eprintln!("AC KICK player={} reason={reason}",p.player.id);return Ok(());}}if now-p.last_move_log>=1.{eprintln!("MOVE ROLLBACK player={} reason={e} old={:?} new={:?} state={}",p.player.id,p.player.position,m.position,m.state);p.last_move_log=now;}if now-p.last_correction>=0.1{p.out.send(vec![self.wire.force_position(&p.player)?],now)?;p.last_correction=now;}},
     Ok(_)=>return Err(error("unexpected move outcome")),
@@ -509,7 +851,7 @@ impl Runtime{
    if let Some(def)=self.game.catalog.items.get(item){own.push(self.wire.rpc(p.player.id,key,&[wire::Value::I(def.id.into()),wire::Value::I(amount.into())])?);}}
   if matches!(outcome,Outcome::Harvest{depleted:true,..}){if let Some(id)=harvested{if let Some(e)=self.game.world.get(id){let animation=self.wire.resource_destroy(e,p.player.position)?;own.push(animation.clone());for q in self.peers.values().filter(|q|q.initialized&&q.replicas.contains(id)){let _=q.out.send(vec![animation.clone()],now);}}}}
   if let Outcome::Consumed(ref name)=outcome{if !matches!(name.as_str(),"medkit"|"large.medkit"|"bandage"|"syringe"){own.push(self.wire.vitals(&p.player)?);}own.push(self.wire.health(&p.player)?);p.health_refresh=Some(now+0.25);self.saves.capture(p.identity.id(),&p.player,now)?;eprintln!("HEAL HP player={} item={} health={:.1}",p.player.id,name,p.player.health);let msg=self.wire.rpc(p.player.id,"Oxide.PlayerInventory$$RpcConsumeSound",&[wire::Value::String(Some(name.clone()))])?;own.push(msg.clone());for q in self.peers.values().filter(|q|q.initialized){let _=q.out.send(vec![msg.clone()],now);}}
-  if let Outcome::Animal{entity,died}=outcome{if let Some(e)=self.game.world.get(entity){let packets=if died{vec![self.wire.animal_anim(e,false)?,self.wire.animal_death(e)?]}else if !e.animal_dead{vec![self.wire.animal_health(e)?]}else{vec![]};own.extend(packets.clone());for q in self.peers.values().filter(|q|q.initialized&&q.replicas.contains(entity)){let _=q.out.send(packets.clone(),now);}}}
+  {let notes=self.game.take_harvest(p.player.id);for (nm,am) in notes{eprintln!("NOTE1 {} {}",nm,am);if let Some(def)=self.game.catalog.items.get(&nm){own.push(self.wire.rpc(p.player.id,"Oxide.PlayerInventory$$TargetPickupNotice",&[wire::Value::I(def.id.into()),wire::Value::I(am.into())])?);}}}if let Outcome::Animal{entity,died}=outcome{if let Some(e)=self.game.world.get(entity){let packets=if died{vec![self.wire.animal_anim(e,false)?,self.wire.animal_death(e)?]}else if !e.animal_dead{vec![self.wire.animal_health(e)?]}else{vec![]};own.extend(packets.clone());for q in self.peers.values().filter(|q|q.initialized&&q.replicas.contains(entity)){let _=q.out.send(packets.clone(),now);}}}
   if let Outcome::Barrel{entity,..}=outcome{if let Some(e)=self.game.world.get(entity){let packets=self.wire.barrel_state(e)?;own.extend(packets.clone());for q in self.peers.values().filter(|q|q.initialized&&q.replicas.contains(entity)){let _=q.out.send(packets.clone(),now);}}}
   if let Some(msg)=spawn_wire::armor_delta(p.player.id,&old,&p.player.slots,&self.visuals).map_err(werr)?{own.push(msg.clone());for q in self.peers.values().filter(|q|q.initialized){let _=q.out.send(vec![msg.clone()],now);}}
   p.out.send(own,now)?;
@@ -520,7 +862,7 @@ impl Runtime{
   for p in self.peers.values().filter(|p|p.initialized){
    if self.saves.capture(p.identity.id(),&p.player,now).is_err(){eprintln!("isolated player snapshot failed");}
   }
-  if self.extra_dirty||!self.peers.is_empty()||self.saves.extra().is_some(){self.snapshot_extra(now);}
+  if self.extra_dirty||(now>=self.next_extra_full&&(!self.peers.is_empty()||self.saves.extra().is_some())){self.next_extra_full=now+30.;self.snapshot_extra(now);}
  }
  fn sync_player_scope(&mut self,now:f64){
   let eligible:Vec<_>=self.peers.values().filter(|q|q.initialized&&!q.invisible&&q.respawn_at.is_none()&&q.kick_at.is_none()).map(|q|(q.player.id,q.player.position)).collect();
@@ -550,7 +892,7 @@ impl Runtime{
    self.peers.get_mut(&driver).unwrap().seat_viewers.extend(added);
   }
  }
- fn relay_moves(&mut self,now:f64){
+ fn relay_moves(&mut self,now:f64){self.bots_brain(now);
   self.sync_player_scope(now);
   let mut updates=Vec::new();let mut aims=Vec::new();for p in self.peers.values_mut(){let m=p.pending_move.take();let aim=p.pending_aim.take();if !p.initialized||p.invisible||p.player.health<=0.||p.respawn_at.is_some(){p.pending_look=false;p.look_refresh_at=-1.;continue;}let pos=p.player.position;let id=p.player.id;
    if let Some(m)=m{if let Ok(packet)=self.wire.moved(id,&m){updates.push((id,pos,packet));}}
@@ -564,14 +906,28 @@ impl Runtime{
   let ids:Vec<_>=self.game.special.boxes.iter().filter_map(|(&id,b)|(b.panel=="playerloot").then_some(id)).collect();let mut moved=false;
   for &id in &ids{let Some(e)=self.game.world.get(id)else{continue;};let old=e.position;let Some(pos)=self.game.backpack_anchor(old)else{continue;};if (pos[1]-old[1]).abs()>0.08&&self.game.world.relocate(id,pos).is_ok(){moved=true;}}
   if moved{self.capture_extra(now);}
-  let packets:Vec<_>=ids.into_iter().filter_map(|id|{let e=self.game.world.get(id)?;Some((id,e.position,self.wire.backpack_position(e).ok()?))}).collect();
+  let packets:Vec<_>=ids.into_iter().take(0).filter_map(|id|{/*BAG_NOTP*/let e=self.game.world.get(id)?;let pp=e.position;{let mut m=LAST_BAG.lock().unwrap_or_else(|x|x.into_inner());if m.get(&id)==Some(&pp){return None;}m.insert(id,pp);}Some((id,e.position,self.wire.backpack_position(e).ok()?))}).collect();
   for q in self.peers.values().filter(|q|q.initialized&&q.respawn_at.is_none()){
    let mut near:Vec<_>=packets.iter().filter(|(id,pos,_)|q.replicas.contains(*id)&&wildlife_distance2(*pos,q.player.position)<=45.*45.).collect();near.sort_unstable_by(|a,b|wildlife_distance2(a.1,q.player.position).total_cmp(&wildlife_distance2(b.1,q.player.position)).then(a.0.cmp(&b.0)));
    q.out.send_optional(near.into_iter().take(32).map(|(_,_,msg)|msg.clone()).collect(),now);
   }
  }
- fn vehicle_tick(&mut self,now:f64){let ids:Vec<_>=self.game.special.boxes.keys().copied().filter(|id|self.game.special.parked(*id)).collect();for id in ids{if self.peers.values().any(|q|q.mounted==Some(id)&&q.player.health>0.){self.vehicle_falls.remove(&id);continue;}let Some(e)=self.game.world.get(id)else{self.vehicle_falls.remove(&id);continue;};let p=e.position;let Some(mut ground)=self.game.physics_floor(p)else{continue;};ground+=if e.kind.as_ref()=="copter"{0.18}else{0.05};let active=self.vehicle_falls.contains_key(&id);if !active&&(p[1]-ground).abs()<=0.02{continue;}let (y,vy)=revoked_state::vehicle::fall_step(p[1],ground,self.vehicle_falls.get(&id).copied().unwrap_or(0.),0.1);if y<=ground{self.vehicle_falls.remove(&id);}else{self.vehicle_falls.insert(id,vy);}if self.game.world.relocate(id,[p[0],y,p[2]]).is_err(){continue;}let e=self.game.world.get(id).unwrap();let msg=revoked_state::vehicle::parked_packet(e,self.vehicle_rpcs.get(&id).copied(),vy);for q in self.peers.values().filter(|q|q.initialized&&q.replicas.contains(id)){let _=q.out.send(vec![msg.clone()],now);}}}
- fn finish_respawns(&mut self,now:f64){let ids:Vec<_>=self.peers.iter().filter(|(_,p)|p.respawn_at.is_some_and(|t|now>=t)).map(|(&id,_)|id).collect();for id in ids{let result=(||->io::Result<()>{let p=self.peers.get(&id).ok_or_else(||error("missing respawn peer"))?;let start=wire::message("Mirror.ObjectSpawnStartedMessage",&[]);let finish=wire::message("Mirror.ObjectSpawnFinishedMessage",&[]);let own=spawn_wire::spawn_message(&p.player,p.identity.id(),&self.display_name(p.identity.id(),p.identity.name(),p.ac_normal),true,&self.visuals).map_err(werr)?;let batch=vec![start,network_wire::scene_object()?,own,finish];p.out.send(batch,now)?;Ok(())})();if result.is_ok(){if let Some(p)=self.peers.get_mut(&id){p.respawn_at=None;p.ready_at=Some(now+1.5);}}else{self.disconnect(id,now);}}}
+ fn vehicle_tick(&mut self,now:f64){/*HELIREST*/thread_local!{static HELIR:std::cell::RefCell<(std::collections::HashMap<u32,([f64;3],u32)>,std::collections::HashMap<u32,f64>,std::collections::HashSet<u32>)>=std::cell::RefCell::new((Default::default(),Default::default(),Default::default()));}let ids:Vec<_>=self.game.special.boxes.keys().copied().filter(|id|self.game.special.parked(*id)).collect();for id in ids{if self.peers.values().any(|q|q.mounted==Some(id)&&q.player.health>0.){/*HELIREST*/if let Some(e)=self.game.world.get(id){let p=e.position;HELIR.with(|c|{let mut m=c.borrow_mut();let n=match m.0.get(&id){Some(&(lp,n)) if (lp[1]-p[1]).abs()<0.01&&((lp[0]-p[0]).powi(2)+(lp[2]-p[2]).powi(2)).sqrt()<0.02=>n+1,_=>0};m.0.insert(id,(p,n));m.1.remove(&id);m.2.insert(id);});}self.vehicle_falls.remove(&id);continue;}let Some(e)=self.game.world.get(id)else{self.vehicle_falls.remove(&id);continue;};let p=e.position;let Some(mut ground)=self.game.physics_floor(p)else{continue;};ground+=if e.kind.as_ref()=="copter"{0.18}else{0.05};/*HELIAIR*/let air=e.kind.as_ref()=="copter"&&self.game.physics_floor(p).is_some_and(|g|p[1]-g>1.0);if air&&!self.vehicle_falls.contains_key(&id){eprintln!("HELIAIR drop id={} y={:.2}",id,p[1]);}/*HELIREST*/if e.kind.as_ref()=="copter"&&!air{let fall=self.vehicle_falls.contains_key(&id);let rest=HELIR.with(|c|{let mut m=c.borrow_mut();if m.2.insert(id)&&!fall{m.1.insert(id,p[1]);return true;}if let Some(ry)=m.1.get(&id).copied(){if (ry-p[1]).abs()<0.05{return true;}m.1.remove(&id);}if let Some((lp,n))=m.0.remove(&id){if n>=10&&(lp[1]-p[1]).abs()<0.05{eprintln!("HELIREST rest id={} y={:.2}",id,p[1]);m.1.insert(id,p[1]);return true;}}false});if rest{self.vehicle_falls.remove(&id);continue;}}/*HELISMART*/if e.kind.as_ref()=="copter"&&!air{
+thread_local!{static HS:std::cell::RefCell<(std::collections::HashMap<u32,(u32,f64)>,std::collections::HashMap<u32,f64>)>=std::cell::RefCell::new((std::collections::HashMap::new(),std::collections::HashMap::new()));}
+let active=self.vehicle_falls.contains_key(&id);
+if HS.with(|c|c.borrow().1.get(&id).map_or(false,|y|(y-p[1]).abs()<0.05)){continue;}
+if !active{HS.with(|c|{c.borrow_mut().0.remove(&id);});}
+else{
+let near=self.peers.values().filter(|q|q.initialized&&q.mounted.is_none()).map(|q|q.player.position).find(|u|((u[0]-p[0]).powi(2)+(u[2]-p[2]).powi(2)).sqrt()<8.&&(u[1]-p[1]).abs()<6.);
+if let Some(u)=near{
+let (n,y0)=HS.with(|c|c.borrow().0.get(&id).copied()).unwrap_or((0,u[1]));
+if n<8{HS.with(|c|{c.borrow_mut().0.insert(id,(n+1,y0));});continue;}
+if u[1]>=y0-0.4{HS.with(|c|{let mut m=c.borrow_mut();m.0.remove(&id);m.1.insert(id,p[1]);});self.vehicle_falls.remove(&id);continue;}
+}
+}
+}
+/*HELIROOF*/let ground=if e.kind.as_ref()=="copter"{self.game.physics_floor([p[0],p[1]-0.35,p[2]]).map(|h|h+0.18).filter(|h|*h<=p[1]+0.5).map_or(ground,|h|h.max(ground))}else{ground};let active=self.vehicle_falls.contains_key(&id);if !active&&(p[1]-ground).abs()<=0.02{continue;}/*HELILEVEL*/if e.kind.as_ref()=="copter"&&e.rot.is_some_and(|r|r[0].abs()>1e-3||r[2].abs()>1e-3){let a=e.yaw.to_radians()/2.;eprintln!("HELILEVEL id={}",id);let _=self.game.world.orient(id,[0.,a.sin(),0.,a.cos()]);}/*HELIDBG*/eprintln!("HELI y={:.2} ground={:.2}",p[1],ground);let (y,vy)=revoked_state::vehicle::fall_step(p[1],ground,self.vehicle_falls.get(&id).copied().unwrap_or(0.),0.1);if y<=ground{self.vehicle_falls.remove(&id);}else{self.vehicle_falls.insert(id,vy);}if self.game.world.relocate(id,[p[0],y,p[2]]).is_err(){continue;}let e=self.game.world.get(id).unwrap();let msg=revoked_state::vehicle::parked_packet(e,self.vehicle_rpcs.get(&id).copied(),vy);for q in self.peers.values().filter(|q|q.initialized&&q.replicas.contains(id)){let _=q.out.send(vec![msg.clone()],now);}}}
+ fn finish_respawns(&mut self,now:f64){let ids:Vec<_>=self.peers.iter().filter(|(_,p)|p.respawn_at.is_some_and(|t|now>=t)).map(|(&id,_)|id).collect();for id in ids{let result=(||->io::Result<()>{let p=self.peers.get(&id).ok_or_else(||error("missing respawn peer"))?;let start=wire::message("Mirror.ObjectSpawnStartedMessage",&[]);let finish=wire::message("Mirror.ObjectSpawnFinishedMessage",&[]);let own=spawn_wire::spawn_message(&p.player,p.identity.id(),&self.display_name(p.identity.id(),p.identity.name(),p.ac_normal),true,&self.visuals).map_err(werr)?;let mut batch=vec![start,network_wire::scene_object()?];batch.extend(self.wire.lucky_spawns().iter().cloned());batch.push(own);batch.push(finish);p.out.send(batch,now)?;Ok(())})();if result.is_ok(){if let Some(p)=self.peers.get_mut(&id){p.respawn_at=None;p.ready_at=Some(now+1.5);}}else{self.disconnect(id,now);}}}
  // Coordinate RPCs go only to clients which already have this entity.
  fn wildlife_tick(&mut self,now:f64){
   if !self.wildlife_motion{return;}
@@ -593,11 +949,11 @@ impl Runtime{
    p.out.send_optional(msgs,now);
   }
  }
- fn tick(&mut self,now:f64){
+ fn tick(&mut self,now:f64){self.tick_turrets(now);self.bots_tick(now);self.lucky_tick(now);
   self.tick_world_rockets(now);self.structure_hit_at.retain(|_,t|now-*t<8.);
   self.finish_respawns(now);
-  let mut environmental_deaths=Vec::new();for (&id,p) in &mut self.peers{if !p.initialized||p.respawn_at.is_some()||p.player.health<=0.{continue;}let mut messages=Vec::new();let safe=self.zones.safe(p.player.position);if p.safe_sig!=Some(safe){if let Ok(m)=self.wire.safe_zone(p.player.id,safe){messages.push(m);p.safe_sig=Some(safe);eprintln!("ZONE SAFE player={id} active={safe}");}}
-   if now>=p.next_zone{p.next_zone=now+1.;if !p.god{let ob=(p.player.hunger as i32,p.player.thirst as i32);p.player.hunger=(p.player.hunger-0.06).max(0.);p.player.thirst=(p.player.thirst-0.09).max(0.);let hp0=p.player.health;if p.player.hunger<=0.||p.player.thirst<=0.{p.player.health=(p.player.health-1.).max(0.);}if (p.player.hunger as i32,p.player.thirst as i32)!=ob||p.player.health!=hp0{if let Ok(m)=self.wire.vitals(&p.player){messages.push(m);}}if !safe{let pos=p.player.position;let mut bite=0f32;for e in self.game.world.iter(){if e.kind.as_ref()=="animal"&&!e.animal_dead{let dx=e.position[0]-pos[0];let dz=e.position[2]-pos[2];if dx*dx+dz*dz<=3.2*3.2&&(e.position[1]-pos[1]).abs()<3.{let pf:&str=&e.prefab;let d:f32=if pf.contains("bear"){25.}else if pf.contains("boar"){12.}else{0.};if d>0.{bite+=d;if let Ok(m)=self.wire.animal_attack_anim(e){messages.push(m);}}}}}if bite>0.{p.player.health=(p.player.health-bite).max(0.);if let Ok(m)=self.wire.health(&p.player){messages.push(m);}}}}let (armor,rad)=revoked_state::pvp::protection(&p.player);let sig=(armor,rad.to_bits());if p.protection_sig!=Some(sig){if let Ok(m)=self.wire.protection(&p.player){messages.push(m);p.protection_sig=Some(sig);}}let level=if p.god{0.}else{self.zones.radiation(p.player.position)};p.rad_poison=revoked_state::pvp::radiation_step(p.rad_poison,level,rad);let rs=(level.to_bits(),p.rad_poison.to_bits());if p.rad_sig!=Some(rs){if let Ok(m)=self.wire.metabolism(&p.player,level,p.rad_poison){messages.push(m);p.rad_sig=Some(rs);}}if !p.god&&p.rad_poison>0.{p.player.health=(p.player.health-p.rad_poison*0.06).max(0.);if let Ok(m)=self.wire.health(&p.player){messages.push(m);}let _=self.saves.capture(p.identity.id(),&p.player,now);}}
+  let mut environmental_deaths=Vec::new();for (&id,p) in &mut self.peers{if !p.initialized||p.respawn_at.is_some()||p.player.health<=0.{continue;}let mut messages=Vec::new();let safe=self.zones.safe(p.player.position);/*WBPLATE*/{static WB:std::sync::Mutex<Vec<(u32,bool)>>=std::sync::Mutex::new(Vec::new());let pw=p.player.position;let nb=self.game.world.iter().any(|e|e.kind.as_ref()=="workbench"&&{let d=[e.position[0]-pw[0],e.position[1]-pw[1],e.position[2]-pw[2]];d[0]*d[0]+d[1]*d[1]+d[2]*d[2]<2.25});let mut g=WB.lock().unwrap();let i=match g.iter().position(|e|e.0==id){Some(i)=>i,None=>{g.push((id,false));g.len()-1}};if g[i].1!=nb{g[i].1=nb;eprintln!("WBPLATE id={} near={}",id,nb);if let Ok(m)=self.wire.crafter_boost(id,if nb{2.}else{1.}){messages.push(m);}}}if p.safe_sig!=Some(safe){if let Ok(m)=self.wire.safe_zone(p.player.id,safe){messages.push(m);p.safe_sig=Some(safe);eprintln!("ZONE SAFE player={id} active={safe}");}}
+   {let tgt=if p.god||self.zones.safe(p.player.position){0.}else{revoked_state::pvp::snow_depth(p.player.position[0],p.player.position[2])*(1.-revoked_state::pvp::cold_apk(&p.player)/1.5).clamp(0.,1.)};if p.initialized{if let Some(c)=revoked_state::pvp::cold_step(&format!("{}",p.player.id),tgt,now){let level=if p.god{0.}else{self.zones.radiation(p.player.position)};if let Ok(m)=self.wire.rpc(p.player.id,"Oxide.PlayerVitals$$RpcSetMetabolism",&[wire::Value::Float(20.-40.*c),wire::Value::Float(level),wire::Value::Float(p.rad_poison)]){messages.push(m);}}}}if now>=p.next_zone{/*RAD3*/{let h=p.player.health;if h<p.hp_prev-0.01{p.hp_calm=now+10.;}let rg:f32=0.1;if p.initialized&&!p.god&&h>0.&&h<100.&&now>=p.hp_calm{p.player.health=(h+rg).min(100.);if let Ok(m)=self.wire.health(&p.player){messages.push(m);}}p.hp_prev=p.player.health;}if !p.god{let ob=(p.player.hunger as i32,p.player.thirst as i32);p.player.hunger=(p.player.hunger-0.025).max(0.);p.player.thirst=(p.player.thirst-0.035).max(0.);let hp0=p.player.health;if p.player.hunger<=0.||p.player.thirst<=0.{p.player.health=(p.player.health-1.).max(0.);}if (p.player.hunger as i32,p.player.thirst as i32)!=ob||p.player.health!=hp0{if let Ok(m)=self.wire.vitals(&p.player){messages.push(m);}if let Ok(m)=self.wire.health(&p.player){messages.push(m);}}if !safe{let pos=p.player.position;let mut bite=0f32;for e in self.game.world.iter(){if e.kind.as_ref()=="animal"&&!e.animal_dead{let dx=e.position[0]-pos[0];let dz=e.position[2]-pos[2];if dx*dx+dz*dz<=3.2*3.2&&(e.position[1]-pos[1]).abs()<3.{let pf:&str=&e.prefab;let d:f32=if pf.contains("bear"){25.}else if pf.contains("boar"){12.}else{0.};if d>0.{bite+=d;if let Ok(m)=self.wire.animal_attack_anim(e){messages.push(m);}}}}}if bite>0.{p.player.health=(p.player.health-bite).max(0.);if let Ok(m)=self.wire.health(&p.player){messages.push(m);}}}}let (armor,rad,cold)=revoked_state::pvp::protection(&p.player);let sig=(armor,rad.to_bits(),cold.to_bits());if p.protection_sig!=Some(sig){if let Ok(m)=self.wire.protection(&p.player){messages.push(m);p.protection_sig=Some(sig);}}}if now>=p.next_zone{p.next_zone=now+1.;let (armor,rad,_cold)=revoked_state::pvp::protection(&p.player);let level=if p.god{0.}else{self.zones.radiation(p.player.position)};if (p.player.position[0]-1011.8).hypot(p.player.position[2]-414.2)<60.{eprintln!("RAD1 lvl={} poison={} god={} pos={:?}",level,p.rad_poison,p.god,p.player.position);}p.rad_poison=revoked_state::pvp::radiation_step(p.rad_poison,level,rad);/*GEIGER*/let level=level*(1.-rad.clamp(0.,100.)/100.);/*COLDDMG*/let snow=std::env::var("REVOKED_COLD_FORCE").is_ok()||revoked_state::pvp::snowy(p.player.position[0],p.player.position[2]);let deficit:f32=if snow&&!safe&&!p.god{(1.-revoked_state::pvp::cold_apk(&p.player)/1.5).clamp(0.,1.)}else{0.};/*COLD2*/let cur=revoked_state::pvp::cold_get(&format!("{}",p.player.id));let (deficit,cdt,cdps):(f32,f32,f32)=(cur,1.,0.3);/*COLD3*/let temp:f32=20.-40.*cur;{use std::io::Write;if let Ok(mut f)=std::fs::OpenOptions::new().create(true).append(true).open("/tmp/cold.log"){let _=writeln!(f,"COLDLOG id={} snow={} safe={} god={} apk={:.2} def={:.2} temp={:.1} hp={:.1} x={:.0} z={:.0}",id,snow,safe,p.god,revoked_state::pvp::cold_apk(&p.player),deficit,temp,p.player.health,p.player.position[0],p.player.position[2]);}}if !p.god&&deficit>=0.5&&revoked_state::pvp::cold_hit(&format!("{}",p.player.id),now){/*COLD4*/p.player.health=(p.player.health-2.).max(0.);if let Ok(m)=self.wire.health(&p.player){messages.push(m);}let _=self.saves.capture(p.identity.id(),&p.player,now);}let rs=(level.to_bits(),p.rad_poison.to_bits()^temp.to_bits().rotate_left(7));if p.rad_sig!=Some(rs){if let Ok(m)=self.wire.rpc(p.player.id,"Oxide.PlayerVitals$$RpcSetMetabolism",&[wire::Value::Float(temp),wire::Value::Float(level),wire::Value::Float(p.rad_poison)]){messages.push(m);p.rad_sig=Some(rs);}}if !p.god&&p.rad_poison>0.{p.player.health=(p.player.health-p.rad_poison*0.06).max(0.);if let Ok(m)=self.wire.health(&p.player){messages.push(m);}let _=self.saves.capture(p.identity.id(),&p.player,now);}}
    let hp=p.player.health;if self.game.landed(&mut p.player,now){if p.god||p.motion.active()||p.mounted.is_some(){p.player.health=hp;}else{if let Ok(m)=self.wire.health(&p.player){messages.push(m);}eprintln!("FALL HP player={id} hp={:.1}",p.player.health);let _=self.saves.capture(p.identity.id(),&p.player,now);}}
    let _=p.out.send(messages,now);if p.player.health<=0.{environmental_deaths.push(id);}}
   for id in environmental_deaths{if let Some(mut p)=self.peers.remove(&id){let _=self.game_over(&mut p,now);self.peers.insert(id,p);}}
@@ -615,7 +971,7 @@ impl Runtime{
 
 
   for id in self.peers.values().filter_map(|p|p.player.open_box.filter(|id|self.game.special.accessible(&self.game.world,*id,p.player.position))).collect::<Vec<_>>(){if self.game.special.boxes.get(&id).is_some_and(|b|b.panel=="playerloot")&&self.game.world.get(id).and_then(|e|e.expiry_ms()).is_some_and(|t|t<=(now*1000.) as u64){let _=self.game.world.expire_at(id,((now+30.)*1000.) as u64);}}let events=self.game.world.tick((now*1000.) as u64,128);let changed=self.game.special.tick(&mut self.game.world,&self.game.catalog,self.game.rate,now,&events);for id in changed{let _=self.box_update(None,id,now);let _=self.recycler_anim(None,id,now);}
-  self.vehicle_tick(now);let consume=now>=self.next_upkeep;if consume{self.next_upkeep=now+10.;}if consume||now>=self.next_cup_sync{self.next_cup_sync=now+0.5;self.sync_cupboards(None,now,consume);}if consume{let changed=self.game.buildings.decay(&mut self.game.world,&self.game.special);for q in self.peers.values().filter(|q|q.initialized){let msgs:Vec<_>=changed.iter().filter(|id|q.replicas.contains(**id)).filter_map(|id|self.game.world.get(*id).and_then(|e|self.wire.piece_health(e).ok())).collect();let _=q.out.send(msgs,now);}self.capture_extra(now);}
+  self.vehicle_tick(now);/*DOORAUTO*/{let closed=self.game.buildings.auto_close_doors(now);if !closed.is_empty(){for &id in &closed{eprintln!("DOORAUTO close {}",id);if let Some(e)=self.game.world.get(id){if let Ok(m)=self.wire.door_state(e,false){for q in self.peers.values().filter(|q|q.initialized&&q.replicas.contains(id)){let _=q.out.send(vec![m.clone()],now);}}}}self.capture_extra(now);}} let consume=now>=self.next_upkeep;if consume{self.next_upkeep=now+10.;}if consume||now>=self.next_cup_sync{self.next_cup_sync=now+0.5;self.sync_cupboards(None,now,consume);}if consume{let changed=self.game.buildings.decay(&mut self.game.world,&self.game.special);for q in self.peers.values().filter(|q|q.initialized){let msgs:Vec<_>=changed.iter().filter(|id|q.replicas.contains(**id)).filter_map(|id|self.game.world.get(*id).and_then(|e|self.wire.piece_health(e).ok())).collect();let _=q.out.send(msgs,now);}if now>=self.next_extra_full{self.capture_extra(now);}}
   // Send the prefab death RPC before replica destruction.
   let removed=self.game.world.take_removed_pieces();for e in removed{let packets=self.wire.piece_destroy_packets(&e);for q in self.peers.values_mut().filter(|q|q.initialized&&q.replicas.contains(e.id)){if q.out.send(packets.clone(),now).is_ok(){q.replicas.forget(e.id);}}}
   let collapsed={let g=&mut self.game;let terrain=&g.terrain;let scene=&g.scene;g.buildings.collapse_deployables(&mut g.world,&mut g.special,&g.geometry,now,|p|terrain.height(p[0],p[2]).map(|h|scene.floor_below(p).map_or(h,|s|h.max(s))))};
@@ -627,7 +983,7 @@ impl Runtime{
    let result=(||->io::Result<()>{
     if let Some(m)=&list{if p.list_sig!=*m{let info=self.wire.rpc(p.player.id,"Oxide.PlayerManager$$TargetUpdateServerInfo",&[wire::Value::String(Some(self.name.clone())),wire::Value::I(self.capacity as i64)])?;p.out.send(vec![m.clone(),info],now)?;p.list_sig=m.clone();}}
     if p.health_refresh.is_some_and(|t|now>=t){p.health_refresh=None;p.out.send(vec![self.wire.health(&p.player)?],now)?;}if now>=p.next_hud{p.next_hud=now+0.5;let hud=self.game.special.cupboard_hud_full(&self.game.world,p.player.position,&p.identity.id().to_ascii_uppercase());if p.cupboard_sig!=Some(hud){p.out.send(vec![self.wire.cupboard_hud_full(p.player.id,hud.0,hud.1,hud.2)?],now)?;p.cupboard_sig=Some(hud);}}
-    if p.player.health>0.&&!p.player.queue.jobs().is_empty(){let old=p.player.slots.clone();let old_jobs=p.player.queue.jobs().clone();let _=self.game.craft_tick(&mut p.player,now);let mut batch=self.wire.slot_delta(id,&old,&p.player.slots)?;if network_wire::changed_jobs(&old_jobs,p.player.queue.jobs()){batch.extend(network_wire::craft_sync(&p.player)?);}p.out.send(batch,now)?;}
+    if p.player.health>0.&&!p.player.queue.jobs().is_empty(){let old=p.player.slots.clone();let old_jobs=p.player.queue.jobs().clone();/*WBENCH*/let r0=self.game.rate;let pp=p.player.position;let near=self.game.world.iter().any(|e|e.kind.as_ref()=="workbench"&&{let d=[e.position[0]-pp[0],e.position[1]-pp[1],e.position[2]-pp[2]];d[0]*d[0]+d[1]*d[1]+d[2]*d[2]<2.25});if near{self.game.rate=r0*2.;}{static L:std::sync::Mutex<f64>=std::sync::Mutex::new(0.);let mut l=L.lock().unwrap();if now-*l>2.{*l=now;let dm=self.game.world.iter().filter(|e|e.kind.as_ref()=="workbench").map(|e|{let d=[e.position[0]-pp[0],e.position[1]-pp[1],e.position[2]-pp[2]];(d[0]*d[0]+d[1]*d[1]+d[2]*d[2]).sqrt()}).fold(f64::MAX,f64::min);eprintln!("WBDBG rate={} near={} dist={:.2}",r0,near,dm);}}/*WBDBG*/let _=self.game.craft_tick(&mut p.player,now);self.game.rate=r0;let mut batch=self.wire.slot_delta(id,&old,&p.player.slots)?;if network_wire::changed_jobs(&old_jobs,p.player.queue.jobs()){batch.extend(network_wire::craft_sync(&p.player)?);}p.out.send(batch,now)?;}
     let restore:Vec<_>=p.lock_reclose.iter().filter(|(_,t)|now>=**t).map(|(&id,_)|id).collect();for id in restore{p.lock_reclose.remove(&id);if p.replicas.contains(id){if let (Some(e),Some((coded,locked)))=(self.game.world.get(id),self.game.buildings.lock_visual(id).or_else(||self.game.special.lock_visual(id))){let mut msgs=self.wire.python_lock_visual(e,coded,locked,false)?;if let Some(open)=self.game.buildings.door(id){msgs.push(self.wire.door_delta(e,open)?);}p.out.send(msgs,now)?;}}}p.lock_refresh.retain(|_,t|now<*t);let excluded=p.lock_refresh.keys().copied().collect();if now<p.next_replica||p.out.pending.load(Ordering::Acquire)>=REPLICA_BACKLOG||p.out.bytes.load(Ordering::Acquire)>OPTIONAL_PENDING_BYTES{return Ok(());}p.next_replica=now+0.2;let stable=p.player.open_box.into_iter().filter(|id|self.game.special.accessible(&self.game.world,*id,p.player.position)).map(revoked_state::special::box_world_id).collect();let plan=p.replicas.plan_excluding(&self.game.world,p.player.position,&stable,replica_budget,&excluded)?;let mut batch=Vec::new();for &change in plan.changes(){match change{Change::Spawn(n)=>{let e=self.game.world.get(n).ok_or_else(||error("missing entity"))?;batch.push(self.wire.entity_with_lock(e,self.game.buildings.lock_visual(n).or_else(||self.game.special.lock_visual(n)),self.game.buildings.door(n))?);if e.kind.as_ref()=="animal"{batch.push(self.wire.animal_anim(e,!e.animal_dead&&self.wildlife_states.get(&n).copied().unwrap_or(false))?);if e.animal_dead{batch.push(self.wire.animal_death(e)?);}else{batch.push(self.wire.animal_health(e)?);}}if self.game.special.parked(n){batch.push(revoked_state::vehicle::parked_packet(e,self.vehicle_rpcs.get(&n).copied(),0.));}if let Some(b)=self.game.special.boxes.get(&n).filter(|b|b.panel=="shop"){batch.push(self.wire.vending_state(e,!b.orders.is_empty())?);}if e.kind.as_ref()=="cupboard"{batch.push(self.wire.cupboard_state(e,self.game.special.cup_states.get(&n).copied().unwrap_or_default())?);}if e.kind.as_ref()=="piece"{batch.push(self.wire.piece_health(e)?);if e.grade>0{batch.extend(self.wire.piece_grade(e,false)?);}}if let Some((coded,locked))=self.game.buildings.lock_visual(n).or_else(||self.game.special.lock_visual(n)){batch.extend(self.wire.python_lock_visual(e,coded,locked,true)?);p.lock_reclose.insert(n,now+0.8);}if let Some(b)=self.game.special.boxes.get(&n).filter(|b|b.running){match b.panel{"recycler"=>batch.push(self.wire.recycler_state(e,true)?),"furnace"=>batch.push(self.wire.furnace_state(e,true)?),"loot" if e.kind.as_ref()=="mining_quarry"=>batch.push(self.wire.quarry_state(e,true)?),_=>{}}}},Change::Hide(n)=>batch.push(network_wire::remove(n,false)),Change::Destroy(n)=>batch.push(network_wire::remove(n,true))}}
     p.out.send(batch,now)?;if !p.replicas.commit(plan){return Err(error("stale replica plan"));}Ok(())
    })();if let Err(e)=result{let last=self.replica_error_log.entry(id).or_insert(-10.);if now-*last>=5.{eprintln!("NET replica tick retry: player={id}; uptime={now:.1}; {e}");*last=now;}}
@@ -767,7 +1123,17 @@ fn main()->Result<(),Box<dyn std::error::Error>>{
  let owners:BTreeSet<_>=std::env::var("AVIS_DEV_ACCOUNTS").unwrap_or_default().split(',').map(|s|s.trim().to_ascii_uppercase()).filter(|s|allow.contains(s)).collect();
  let mut dev=dev_roles::DevGrants::open(owners,root.join("dev_grants.json"))?;if fresh{dev.set_external(dev_roles::read_external(&root.join("telegram_dev_grants.json")));}
  let social=live_mode||std::env::var("AVIS_SOCIAL").as_deref()==Ok("1");if social&&(!fresh&&port!=7796||bind!="0.0.0.0"){return Err(error("recovery social requires external port 7796").into());}
- let mut runtime=Runtime{next_bag_sync:0.,structure_hit_at:BTreeMap::new(),extra_dirty:false,next_list:0.,wildlife_motion:std::env::var("REVOKED_WILDLIFE_SMOOTH").as_deref()!=Ok("0"),wildlife_states:BTreeMap::new(),wildlife_anim_refresh:0.,wildlife_next_send:0.,replica_error_log:BTreeMap::new(),world_rockets:Vec::new(),world_charges:Vec::new(),kits,game,wire,visuals,peers:BTreeMap::new(),next:1,saves,name:name.clone(),capacity,revision,dev,teams,moderation,clock:GameClock::default(),next_clock:0.,hidden,nicknames,night_poll:revoked_state::game_clock::NightPoll::default(),roles,bots:BTreeMap::new(),history:Default::default(),social,zones:revoked_state::pvp::Zones::open_with_manual(&dir.join("zones_override.json"),&root.join("manual_safe_zones.json"))?,vehicle_rpcs:BTreeMap::new(),vehicle_falls:BTreeMap::new(),next_upkeep:10.,next_cup_sync:0.,list_component:Some(2),team_sync:true,skin_denied,build_map,crate_edits};let started=Instant::now();let (world_tx,world_rx)=mpsc::sync_channel::<WorldJob>(256);let world_stop=Arc::new(AtomicBool::new(false));let world_flag=world_stop.clone();let ctx=Arc::new(Context{runtime:WorldHandle{tx:world_tx,stop:world_stop},pf,settings_path,db,allow,allowlist_only:(!fresh&&!live_mode)||std::env::var("REVOKED_TEST_ALLOWLIST_ONLY").as_deref()==Ok("1"),capacity:AtomicUsize::new(capacity),started});
+ // RECYC: переработчики монументов (координаты из сцены клиента)
+ {const R:[(&str,[f64;3],f64);7]=[
+  ("Завод (город)",[-275.86,12.67,-26.06],354.0),
+  ("АЭС",[997.44,23.99,377.24],241.6),
+  ("Заправка 1",[-650.62,4.40,444.47],0.7),
+  ("Заправка 2",[78.07,15.50,-756.22],42.9),
+  ("Заправка 3",[488.46,39.50,578.00],140.1),
+  ("Шахтёр (примерно)",[262.40,7.50,336.60],0.0),
+  ("Лесник (примерно)",[-959.10,34.00,290.30],0.0)];
+  /*PREC2*/ if !std::path::Path::new("recyc_cabins_v2.flag").exists(){for cp in [[262.40f64,7.50f64,336.60f64],[-959.10f64,34.00f64,290.30f64]]{let old:Vec<u32>=game.special.boxes.iter().filter(|(_,b)|b.panel=="recycler").map(|(id,_)|*id).filter(|id|game.world.get(*id).map(|e|(e.position[0]-cp[0]).powi(2)+(e.position[2]-cp[2]).powi(2)<36.).unwrap_or(false)).collect();for id in old{game.special.boxes.remove(&id);game.world.remove(id);eprintln!("RECYCLER old removed id={id}");}}let _=std::fs::write("recyc_cabins_v2.flag","1");} /*PREC3*/ if !std::path::Path::new("recyc_cabins_del.flag").exists(){for cp in [[262.40f64,7.50f64,336.60f64],[-959.10f64,34.00f64,290.30f64]]{let old:Vec<u32>=game.special.boxes.iter().filter(|(_,b)|b.panel=="recycler").map(|(id,_)|*id).filter(|id|game.world.get(*id).map(|e|(e.position[0]-cp[0]).powi(2)+(e.position[2]-cp[2]).powi(2)<36.).unwrap_or(false)).collect();for id in old{game.special.boxes.remove(&id);game.world.remove(id);eprintln!("RECYCLER cabin removed id={id}");}}let _=std::fs::write("recyc_cabins_del.flag","1");} for (name,pos,yaw) in R{if name.contains("примерно"){continue;}match game.special.spawn_recycler(&mut game.world,pos,yaw){Ok(id)=>eprintln!("RECYCLER seeded {name} id={id}"),Err(e)=>eprintln!("RECYCLER skip {name}: {e}")}}}
+ let mut runtime=Runtime{next_bag_sync:0.,structure_hit_at:BTreeMap::new(),extra_dirty:false,next_extra_full:0.,next_list:0.,wildlife_motion:std::env::var("REVOKED_WILDLIFE_SMOOTH").as_deref()!=Ok("0"),wildlife_states:BTreeMap::new(),wildlife_anim_refresh:0.,wildlife_next_send:0.,replica_error_log:BTreeMap::new(),world_rockets:Vec::new(),world_charges:Vec::new(),kits,game,wire,visuals,peers:BTreeMap::new(),next:1,saves,name:name.clone(),capacity,revision,dev,teams,moderation,clock:GameClock::default(),next_clock:0.,hidden,nicknames,night_poll:revoked_state::game_clock::NightPoll::default(),roles,bots:BTreeMap::new(),history:Default::default(),social,zones:revoked_state::pvp::Zones::open_with_manual(&dir.join("zones_override.json"),&root.join("manual_safe_zones.json"))?,vehicle_rpcs:BTreeMap::new(),vehicle_falls:BTreeMap::new(),next_upkeep:10.,next_cup_sync:0.,list_component:Some(2),team_sync:true,skin_denied,build_map,crate_edits};let started=Instant::now();let (world_tx,world_rx)=mpsc::sync_channel::<WorldJob>(256);let world_stop=Arc::new(AtomicBool::new(false));let world_flag=world_stop.clone();let ctx=Arc::new(Context{runtime:WorldHandle{tx:world_tx,stop:world_stop},pf,settings_path,db,allow,allowlist_only:(!fresh&&!live_mode)||std::env::var("REVOKED_TEST_ALLOWLIST_ONLY").as_deref()==Ok("1"),capacity:AtomicUsize::new(capacity),started});
  unsafe {libc::signal(libc::SIGTERM,stop_signal as *const () as libc::sighandler_t);libc::signal(libc::SIGINT,stop_signal as *const () as libc::sighandler_t);}
  let tick_handle=thread::Builder::new().name("game-world-owner".into()).spawn(move||{
   // A missed tick never creates an unbounded catch-up storm. Commands run in
@@ -860,3 +1226,40 @@ fn main()->Result<(),Box<dyn std::error::Error>>{
   assert!(!Runtime::apk_renew_proof(None,&proof,1.));
  }
 }
+
+static LUCKY_OPENED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+static WHEEL: std::sync::Mutex<[f64;5]> = std::sync::Mutex::new([0.;5]);
+const WHEEL_ID: u32 = 1000005;
+const WHEEL_TURNS: f64 = 3.;
+const WHEEL_OFF: f64 = 120.;
+static LUCKY_SEATED: std::sync::Mutex<std::collections::BTreeSet<u32>> = std::sync::Mutex::new(std::collections::BTreeSet::new());
+const WHEEL_DIR: f64 = -1.;
+const WHEEL_LAYOUT: [u32;24] = [1,5,1,3,1,5,1,10,1,3,1,5,1,3,1,10,1,3,1,5,1,3,1,20];
+fn wheel_seg(n:u32,seed:f64)->f64{
+ let idx:Vec<usize>=(0..24).filter(|&i|WHEEL_LAYOUT[i]==n).collect();
+ if idx.is_empty(){return 0.;}
+ let i=idx[((seed*1000.) as usize)%idx.len()];
+ eprintln!("WHEEL_CAL n={} idx={}",n,i);
+ ((WHEEL_DIR*(i as f64)*15.+WHEEL_OFF)%360.+360.)%360.
+}
+static LUCKY_T: std::sync::Mutex<(f64,i32)> = std::sync::Mutex::new((0.,0));
+const WIN_SLOT:u8=5;
+// WHEEL_FIX150
+// WHEEL_FINAL
+// HG_SLOW
+static LAST_BAG: std::sync::Mutex<std::collections::BTreeMap<u32,[f64;3]>> = std::sync::Mutex::new(std::collections::BTreeMap::new());
+
+// HP_REGEN
+
+// VITALS_HPBAR
+
+// COLD_PROTECTION
+
+// GUN_STRUCT_DMG
+
+//TURRET2
+
+//TURRET3
+
+/*BOOMORIG*/thread_local!{static BOOMS:std::cell::RefCell<(std::collections::HashMap<u32,(u32,String)>,Vec<[f64;3]>)>=std::cell::RefCell::new(Default::default());}

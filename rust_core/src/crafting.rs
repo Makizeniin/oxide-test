@@ -57,7 +57,7 @@ impl Queue {
     pub fn enqueue(&mut self, slots: &mut Slots, learned: &BTreeSet<String>, name: &str, recipe: &Recipe, amount: u32, skin: i32, rate: f64, now: f64) -> Result<Vec<u8>> {
         if !recipe.craftable || recipe.blueprint && !learned.contains(name) { return Err(Error::Unknown); }
         if self.jobs.len() >= 5 || !(1..=1000).contains(&amount) || !(-1..1_000_000).contains(&skin) || !valid_rate(rate) || !now.is_finite() || now < 0. || !recipe.duration.is_finite() || recipe.duration < 0. || recipe.requirements.is_empty() || recipe.requirements.values().any(|&n| n == 0) || name.len() > 65534 { return Err(Error::Invalid); }
-        let interval = (recipe.duration / rate).max(0.001);
+        let interval = (recipe.duration / rate / 10.0 /*CRAFT10X*/).max(0.001);
         let duration = interval.ceil().max(1.);
         if duration > u32::MAX as f64 { return Err(Error::Overflow); }
         let costs = multiplied(&recipe.requirements, amount)?;
@@ -81,7 +81,7 @@ impl Queue {
         // The rate applies to time, not to an additional output multiplier.
         for j in &mut self.jobs {
             if j.applied_rate != Some(rate) {
-                let interval=(j.base_duration/rate).max(0.001);
+                let interval=(j.base_duration / rate / 10.0).max(0.001);
                 if let (Some(_),Some(deadline))=(j.applied_rate,j.deadline) {
                     j.deadline=Some(now+(deadline-now).max(0.)/j.interval*interval);
                 }

@@ -22,6 +22,7 @@ pub mod virtual_shop;
 pub mod game_items;
 
 pub mod building;
+pub mod stability;
 
 pub mod moderation;
 pub mod game_clock;

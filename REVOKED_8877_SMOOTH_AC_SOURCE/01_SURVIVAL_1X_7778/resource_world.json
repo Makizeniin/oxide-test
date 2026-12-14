@@ -5,7 +5,8 @@
     "Resources/objects/Backpack.prefab": {
       "asset_id": 3362809043,
       "components": [
-        "LootObject", "NetworkTransform",
+        "LootObject",
+        "NetworkTransform",
         "NetworkName"
       ]
     },
@@ -4447,18 +4448,6 @@
       ],
       "yaw": 105.64,
       "scale": 1.15
-    },
-    {
-      "kind": "tree",
-      "prefab": "Resources/objects/temp_forest/tree14B.prefab",
-      "biome": "temperate",
-      "position": [
-        -962.111,
-        33.683,
-        292.076
-      ],
-      "yaw": 250.77,
-      "scale": 1.05
     },
     {
       "kind": "tree",
@@ -12646,54 +12635,6 @@
     },
     {
       "kind": "tree",
-      "prefab": "Resources/objects/temp_forest_deciduous/tree16A.prefab",
-      "biome": "temperate",
-      "position": [
-        -323.245,
-        18.779,
-        -43.309
-      ],
-      "yaw": 160.53,
-      "scale": 0.913
-    },
-    {
-      "kind": "tree",
-      "prefab": "Resources/objects/temp_forest_deciduous/tree16A.prefab",
-      "biome": "temperate",
-      "position": [
-        -325.289,
-        16.206,
-        -23.573
-      ],
-      "yaw": 139.05,
-      "scale": 1.12
-    },
-    {
-      "kind": "tree",
-      "prefab": "Resources/objects/temp_forest_deciduous/tree8.prefab",
-      "biome": "temperate",
-      "position": [
-        -330.546,
-        13.171,
-        6.091
-      ],
-      "yaw": 145.06,
-      "scale": 1.06
-    },
-    {
-      "kind": "tree",
-      "prefab": "Resources/objects/temp_forest/tree15.prefab",
-      "biome": "temperate",
-      "position": [
-        -335.432,
-        12.859,
-        25.276
-      ],
-      "yaw": 183.54,
-      "scale": 1.028
-    },
-    {
-      "kind": "tree",
       "prefab": "Resources/objects/temp_forest_deciduous/tree8.prefab",
       "biome": "temperate",
       "position": [
@@ -12895,30 +12836,6 @@
       ],
       "yaw": 51.01,
       "scale": 0.872
-    },
-    {
-      "kind": "tree",
-      "prefab": "Resources/objects/temp_forest/tree14B.prefab",
-      "biome": "temperate",
-      "position": [
-        -309.867,
-        14.238,
-        -38.119
-      ],
-      "yaw": 47.58,
-      "scale": 0.952
-    },
-    {
-      "kind": "tree",
-      "prefab": "Resources/objects/temp_forest_deciduous/tree5B.prefab",
-      "biome": "temperate",
-      "position": [
-        -305.841,
-        11.216,
-        53.262
-      ],
-      "yaw": 104.43,
-      "scale": 0.946
     },
     {
       "kind": "tree",
@@ -13174,42 +13091,6 @@
     },
     {
       "kind": "tree",
-      "prefab": "Resources/objects/temp_forest_deciduous/tree5B.prefab",
-      "biome": "temperate",
-      "position": [
-        -286.383,
-        13.835,
-        -69.074
-      ],
-      "yaw": 44.34,
-      "scale": 0.973
-    },
-    {
-      "kind": "tree",
-      "prefab": "Resources/objects/temp_forest/tree14A.prefab",
-      "biome": "temperate",
-      "position": [
-        -280.202,
-        12.877,
-        56.157
-      ],
-      "yaw": 257.63,
-      "scale": 1.139
-    },
-    {
-      "kind": "tree",
-      "prefab": "Resources/objects/temp_forest_deciduous/tree5A.prefab",
-      "biome": "temperate",
-      "position": [
-        -279.908,
-        15.871,
-        85.767
-      ],
-      "yaw": 46.89,
-      "scale": 0.929
-    },
-    {
-      "kind": "tree",
       "prefab": "Resources/objects/temp_forest_deciduous/tree5A.prefab",
       "biome": "temperate",
       "position": [
@@ -13363,42 +13244,6 @@
       ],
       "yaw": 236.88,
       "scale": 0.942
-    },
-    {
-      "kind": "tree",
-      "prefab": "Resources/objects/temp_forest_deciduous/tree5B.prefab",
-      "biome": "temperate",
-      "position": [
-        -255.24,
-        12.65,
-        26.925
-      ],
-      "yaw": 286.56,
-      "scale": 0.969
-    },
-    {
-      "kind": "tree",
-      "prefab": "Resources/objects/temp_forest_deciduous/tree5A.prefab",
-      "biome": "temperate",
-      "position": [
-        -256.261,
-        14.108,
-        52.639
-      ],
-      "yaw": 31.01,
-      "scale": 0.864
-    },
-    {
-      "kind": "tree",
-      "prefab": "Resources/objects/temp_forest/tree14B.prefab",
-      "biome": "temperate",
-      "position": [
-        -262.855,
-        16.517,
-        78.148
-      ],
-      "yaw": 26.13,
-      "scale": 1.103
     },
     {
       "kind": "tree",
@@ -13627,18 +13472,6 @@
       ],
       "yaw": 56.94,
       "scale": 0.975
-    },
-    {
-      "kind": "tree",
-      "prefab": "Resources/objects/temp_forest_deciduous/tree5A.prefab",
-      "biome": "temperate",
-      "position": [
-        -233.894,
-        15.899,
-        33.115
-      ],
-      "yaw": 131.61,
-      "scale": 1.0
     },
     {
       "kind": "tree",
@@ -13954,30 +13787,6 @@
     },
     {
       "kind": "tree",
-      "prefab": "Resources/objects/temp_forest_deciduous/tree5A.prefab",
-      "biome": "temperate",
-      "position": [
-        -209.337,
-        26.15,
-        24.135
-      ],
-      "yaw": 351.58,
-      "scale": 1.028
-    },
-    {
-      "kind": "tree",
-      "prefab": "Resources/objects/temp_forest/tree14B.prefab",
-      "biome": "temperate",
-      "position": [
-        -203.798,
-        30.295,
-        64.936
-      ],
-      "yaw": 8.21,
-      "scale": 1.075
-    },
-    {
-      "kind": "tree",
       "prefab": "Resources/objects/temp_forest_deciduous/tree5B.prefab",
       "biome": "temperate",
       "position": [
@@ -14275,18 +14084,6 @@
       ],
       "yaw": 346.0,
       "scale": 1.007
-    },
-    {
-      "kind": "tree",
-      "prefab": "Resources/objects/temp_forest_deciduous/tree16A.prefab",
-      "biome": "temperate",
-      "position": [
-        -178.518,
-        20.252,
-        -22.396
-      ],
-      "yaw": 252.11,
-      "scale": 0.961
     },
     {
       "kind": "tree",
@@ -19543,18 +19340,6 @@
       ],
       "yaw": 191.7,
       "scale": 0.891
-    },
-    {
-      "kind": "tree",
-      "prefab": "Resources/objects/temp_forest/tree15.prefab",
-      "biome": "temperate",
-      "position": [
-        259.585,
-        7.111,
-        340.04
-      ],
-      "yaw": 146.61,
-      "scale": 1.031
     },
     {
       "kind": "tree",
@@ -25258,18 +25043,6 @@
     },
     {
       "kind": "tree",
-      "prefab": "Resources/objects/temp_forest/tree14B.prefab",
-      "biome": "temperate",
-      "position": [
-        886.293,
-        26.992,
-        342.046
-      ],
-      "yaw": 214.39,
-      "scale": 0.975
-    },
-    {
-      "kind": "tree",
       "prefab": "Resources/objects/temp_forest_deciduous/tree8.prefab",
       "biome": "temperate",
       "position": [
@@ -25435,42 +25208,6 @@
       ],
       "yaw": 16.3,
       "scale": 1.033
-    },
-    {
-      "kind": "tree",
-      "prefab": "Resources/objects/temp_forest_deciduous/tree8.prefab",
-      "biome": "temperate",
-      "position": [
-        915.974,
-        26.282,
-        284.535
-      ],
-      "yaw": 285.47,
-      "scale": 0.896
-    },
-    {
-      "kind": "tree",
-      "prefab": "Resources/objects/temp_forest_deciduous/tree16A.prefab",
-      "biome": "temperate",
-      "position": [
-        924.165,
-        21.903,
-        324.143
-      ],
-      "yaw": 49.8,
-      "scale": 0.908
-    },
-    {
-      "kind": "tree",
-      "prefab": "Resources/objects/temp_forest_deciduous/tree16A.prefab",
-      "biome": "temperate",
-      "position": [
-        917.669,
-        23.056,
-        342.618
-      ],
-      "yaw": 208.75,
-      "scale": 0.911
     },
     {
       "kind": "tree",
@@ -25651,18 +25388,6 @@
       ],
       "yaw": 12.04,
       "scale": 1.146
-    },
-    {
-      "kind": "tree",
-      "prefab": "Resources/objects/temp_forest_deciduous/tree5B.prefab",
-      "biome": "temperate",
-      "position": [
-        950.974,
-        28.404,
-        294.645
-      ],
-      "yaw": 285.35,
-      "scale": 1.028
     },
     {
       "kind": "tree",
@@ -25858,18 +25583,6 @@
     },
     {
       "kind": "tree",
-      "prefab": "Resources/objects/temp_forest_deciduous/tree5A.prefab",
-      "biome": "temperate",
-      "position": [
-        967.344,
-        27.752,
-        300.645
-      ],
-      "yaw": 192.91,
-      "scale": 0.958
-    },
-    {
-      "kind": "tree",
       "prefab": "Resources/objects/temp_forest/tree14A.prefab",
       "biome": "temperate",
       "position": [
@@ -26026,18 +25739,6 @@
     },
     {
       "kind": "tree",
-      "prefab": "Resources/objects/temp_forest_deciduous/tree16A.prefab",
-      "biome": "temperate",
-      "position": [
-        998.908,
-        27.365,
-        316.658
-      ],
-      "yaw": 102.53,
-      "scale": 0.855
-    },
-    {
-      "kind": "tree",
       "prefab": "Resources/objects/temp_forest/tree15.prefab",
       "biome": "temperate",
       "position": [
@@ -26179,18 +25880,6 @@
       ],
       "yaw": 54.31,
       "scale": 0.894
-    },
-    {
-      "kind": "tree",
-      "prefab": "Resources/objects/arid_forest/palm1.prefab",
-      "biome": "arid",
-      "position": [
-        1018.681,
-        24.225,
-        326.112
-      ],
-      "yaw": 134.36,
-      "scale": 0.923
     },
     {
       "kind": "tree",
@@ -26359,18 +26048,6 @@
       ],
       "yaw": 243.84,
       "scale": 1.063
-    },
-    {
-      "kind": "tree",
-      "prefab": "Resources/objects/temp_forest/tree14A.prefab",
-      "biome": "temperate",
-      "position": [
-        1042.087,
-        23.972,
-        371.621
-      ],
-      "yaw": 355.92,
-      "scale": 0.962
     },
     {
       "kind": "tree",

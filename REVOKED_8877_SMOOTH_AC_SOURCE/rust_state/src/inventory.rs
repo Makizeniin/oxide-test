@@ -94,6 +94,7 @@ pub fn save_queue(q:&revoked_core::crafting::Queue,now:f64)->Result<serde_json::
 /// Only personal inventory and hotbar. Armor and external containers require their own rules.
 pub fn drag(slots:&mut Slots,cat:&Catalog,a:u8,b:u8)->Result<(),Error>{
  if a>=34||b>=34{return Err(Error::Invalid);}if a==b{return Ok(());}let Some(mut first)=slots.get(&a).cloned() else{return Ok(());};
+ /*HAZSWAP*/if a<30&&(30..34u8).contains(&b){let on=first.name=="hazmat"&&b==31;let off=first.name!="hazmat"&&slots.get(&31).is_some_and(|i|i.name=="hazmat");if on||off{let mut next=slots.clone();next.remove(&a);let worn:Vec<_>=(30..34u8).filter_map(|i|next.remove(&i)).collect();for it in worn{let free=std::iter::once(a).chain(0..30u8).find(|i|!next.contains_key(i)).ok_or(Error::Full)?;next.insert(free,it);}next.insert(b,first);if !valid_armor(&next,cat){return Err(Error::Invalid);}*slots=next;return Ok(());}}
  if a>=30||b>=30{let mut next=slots.clone();next.remove(&a);if let Some(other)=next.insert(b,first){next.insert(a,other);}if !valid_armor(&next,cat){return Err(Error::Invalid);}*slots=next;return Ok(());}
  if let Some(mut second)=slots.get(&b).cloned(){if first.name==second.name&&first.skin==second.skin&&first.ammo==second.ammo&&first.durability==second.durability{
   let cap=cat.items.get(&first.name).ok_or(Error::Unknown)?.stack;let n=first.amount.min(cap.saturating_sub(second.amount));if n==0{return Ok(());}first.amount-=n;second.amount+=n;

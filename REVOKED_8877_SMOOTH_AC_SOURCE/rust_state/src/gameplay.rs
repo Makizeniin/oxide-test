@@ -16,6 +16,7 @@ fn distance(a:[f64;3],b:[f64;3])->f64{a.iter().zip(b).map(|(x,y)|(x-y).powi(2)).
 fn read<T:serde::de::DeserializeOwned>(p:&Path)->io::Result<T>{serde_json::from_reader(std::io::BufReader::new(std::fs::File::open(p)?)).map_err(io::Error::other)}
 pub const DEFAULT_LEVEL:i32=100;
 pub struct Game {pub geometry:crate::native_collision::NativeGeometry,pub world:World,pub catalog:Catalog,pub terrain:Terrain,pub scene:crate::static_scene::StaticScene,pub rate:f64,pub shop:crate::virtual_shop::Shop,pub special:crate::special::Special,pub buildings:crate::building::Buildings,pub spawns:crate::spawns::Spawns,tools:Tools,balance:Balance,corpses:BTreeMap<u32,Corpse>,animal_respawns:Vec<(f64,Entity)>,animal_patrol:BTreeMap<u32,([f64;3],[f64;3],f64,f64,f64)>}
+static HARVEST_NOTE:std::sync::Mutex<Vec<(u32,String,u32)>>=std::sync::Mutex::new(Vec::new());impl Game{pub fn take_harvest(&self,id:u32)->Vec<(String,u32)>{let mut r=Vec::new();if let Ok(mut v)=HARVEST_NOTE.lock(){let mut k=Vec::new();for x in v.drain(..){if x.0==id{r.push((x.1,x.2));}else{k.push(x);}}*v=k;}r}}
 #[derive(Clone)]struct Corpse{items:Vec<crafting::Item>,hits:u32,expires:f64}
 struct AirState{since:f64,start_y:f64,anchor_y:f64,hover_since:f64,fast_rise:f64,last_y:f64}
 impl AirState{
@@ -40,7 +41,7 @@ impl Game{
  let tools:Tools=read(&dir.join("gameplay_manifest.json"))?;let balance:Balance=read(&dir.join("gameplay_config.json"))?;
  if !balance.tree_base_yield_per_damage.is_finite()||balance.tree_base_yield_per_damage<0.||!balance.tool_wear_per_hit.is_finite()||balance.tool_wear_per_hit<0.||tools.tools.values().any(|t|!t.damage.is_finite()||t.damage<0.||!t.efficiency.is_finite()||t.efficiency<0.||!t.cooldown.is_finite()||t.cooldown<=0.){return Err(err("invalid harvest configuration").into());}
  let terrain=Terrain::open(&root.join("00_SHARED_STATIC/terrain-4128ad82-8396802.bin"),2049)?;let mut scene=crate::static_scene::StaticScene::open(&dir.join("static_scene_world_obb.json"),&terrain)?;scene.load_manual(&root.join("manual_colliders.json"))?;
- let catalog=Catalog::load(&dir.join("gameplay_manifest.json"))?;let rate=crate::settings::load_rate(&dir.join("server_rates.json"))?;let shop=crate::virtual_shop::Shop::open(&dir.join("virtual_shop.json"),&catalog)?;let special=crate::special::Special::open(&dir.join("special_layout_solo.json"),&mut world,&catalog,rate)?;let geometry=crate::native_collision::NativeGeometry::open(&dir.join("collider_geometry_apk.json"))?;Ok(Self{geometry,world,catalog,terrain,scene,rate,shop,special,buildings:Default::default(),spawns,tools,balance,corpses:BTreeMap::new(),animal_respawns:Vec::new(),animal_patrol:BTreeMap::new()})}
+ let catalog=Catalog::load(&dir.join("gameplay_manifest.json"))?;/*PUMPKINS*/{let mut tp:Vec<(u32,[f64;3])>=world.iter().filter(|e|e.kind.as_ref()=="tree"&&e.biome.as_ref()=="temperate").map(|e|(e.id,e.position)).collect();tp.sort_by_key(|t|t.0);let mut n=0u32;for (i,(_,p)) in tp.iter().enumerate(){if i%12!=0{continue;}let a=(i as f64)*2.399;let r=3.0+(i%4) as f64;let x=p[0]+a.sin()*r;let z=p[2]+a.cos()*r;let y=terrain.height(x,z).unwrap_or(p[1])+0.2;if let Some(item)=catalog.item("pumpkin",1,-1){let mut e=Entity::new(Arc::from("pickup"),Arc::from("Resources/objects/plants/pumpkin.prefab"),[x,y,z],1.);/*PUMPKINS2*/e.item=Some(item);if let Ok(id)=world.insert(e){let _=world.expire_at(id,u64::MAX/4);n+=1;}}}eprintln!("PUMPKINS spawned={}",n);}let rate=crate::settings::load_rate(&dir.join("server_rates.json"))?;let shop=crate::virtual_shop::Shop::open(&dir.join("virtual_shop.json"),&catalog)?;let special=crate::special::Special::open(&dir.join("special_layout_solo.json"),&mut world,&catalog,rate)?;let geometry=crate::native_collision::NativeGeometry::open(&dir.join("collider_geometry_apk.json"))?;Ok(Self{geometry,world,catalog,terrain,scene,rate,shop,special,buildings:Default::default(),spawns,tools,balance,corpses:BTreeMap::new(),animal_respawns:Vec::new(),animal_patrol:BTreeMap::new()})}
  pub fn spawn_index(&self,id:u32)->usize{(id.saturating_sub(1) as usize)%self.spawns.len()}
  /// Local player state only. This must not be used to admit network clients without auth.
  pub fn spawn_local(&self,id:u32,index:usize,now:f64)->io::Result<Player>{
@@ -197,7 +198,7 @@ impl Game{
   if damage<e.health{self.world.get_mut(id).unwrap().health-=damage;return Ok(false);}
   let pos=e.position;
   if self.world.iter().filter(|e|e.kind.as_ref()=="pickup").count()>=512{return Err(err("temporary drop limit"));}
-  let amount=(self.special.randint(3,7) as f64*self.rate).round_ties_even().max(1.) as u32;
+  let amount=(self.special.randint(3,7) as f64*self.rate*10.).round_ties_even().max(1.) as u32;/*BARREL10X*/
   let item=self.catalog.item("scrap",amount,-1).ok_or_else(||err("scrap"))?;
   let mut drop=Entity::new(Arc::from("pickup"),Arc::from("Resources/pickups/_Bag_Pickup.prefab"),[pos[0]+0.65,pos[1]+0.2,pos[2]],1.);drop.item=Some(item);
   let new=self.world.insert(drop)?;
@@ -209,10 +210,10 @@ impl Game{
   if !damage.is_finite()||damage<=0.||!now.is_finite(){return Err(err("animal damage"));}
   if damage<e.health{self.world.get_mut(id).unwrap().health-=damage;return Ok(false);}
   let mut fresh=e.clone();if let Some((home,_,_,_,_))=self.animal_patrol.remove(&id){fresh.position=home;}fresh.health=fresh.max_health;fresh.animal_dead=false;
-  let ranges=if e.prefab.contains("bear_ai"){[(6,10),(5,9),(4,7),(3,6),(3,5)]}else if e.prefab.contains("deer_ai"){[(3,5),(2,4),(2,4),(2,4),(1,3)]}else{[(3,5),(2,4),(2,4),(1,3),(1,2)]};
+  let ranges=if e.prefab.contains("bear_ai"){[(8,12),(6,10),(6,10),(15,15),(30,30)]}else if e.prefab.contains("deer_ai"){[(4,6),(3,5),(3,5),(10,10),(10,10)]}else if e.prefab.contains("boar_ai"){[(3,5),(3,5),(2,4),(5,5),(8,8)]}else{[(3,5),(2,4),(2,4),(1,3),(1,2)]};eprintln!("LOOT5 {} {:?}",e.prefab,ranges);
   let mut items=Vec::new();for (name,(lo,hi)) in ["raw.meat","fat.animal","bone","cloth","leather"].into_iter().zip(ranges){let n=self.special.randint(lo,hi);items.push(self.catalog.item(name,n,-1).ok_or_else(||err("animal item"))?);}
   let e=self.world.get_mut(id).unwrap();e.health=1.;e.animal_dead=true;
-  self.corpses.insert(id,Corpse{items,hits:5,expires:now+180.});self.animal_respawns.push((now+900.,fresh));Ok(true)
+  /*ANIMX*/let mut items=items;for it in items.iter_mut(){it.amount=((it.amount as f64)*self.rate).round().max(1.) as _;}self.corpses.insert(id,Corpse{items,hits:5,expires:now+180.});self.animal_respawns.push((now+900.,fresh));Ok(true)
  }
  pub fn animal_tick(&mut self,now:f64){
   self.corpses.retain(|id,c|{if now>=c.expires{self.world.remove(*id);false}else{self.world.get(*id).is_some()}});
@@ -263,7 +264,7 @@ impl Game{
   let mut died=false;
   if let Some(mut c)=self.corpses.get(&id).cloned(){
    if now>=c.expires{return Err(err("animal expired"));}let mut drops=Vec::new();
-   for it in &mut c.items{if it.amount==0{continue;}let count=it.amount.div_ceil(c.hits);let mut part=it.clone();part.amount=count;let (left,_)=inventory::give(&mut slots,&self.catalog,&part,false).map_err(|_|err("animal loot"))?;it.amount-=count;if left>0{part.amount=left;drops.push(part);}}
+   let mut gave_one=false;for it in &mut c.items{if it.amount==0{continue;}if gave_one{break;}gave_one=true;let count=it.amount;eprintln!("HIT1 {} {}",it.name,count);HARVEST_NOTE.lock().map(|mut v|v.push((p.id,it.name.to_string(),count))).ok();/*NOTE1*/let mut part=it.clone();part.amount=count;let (left,_)=inventory::give(&mut slots,&self.catalog,&part,false).map_err(|_|err("animal loot"))?;it.amount-=count;if left>0{part.amount=left;drops.push(part);}}
    if !drops.is_empty()&&self.world.iter().filter(|e|e.kind.as_ref()=="pickup").count()+drops.len()>512{return Err(err("temporary drop limit"));}
    let mut created=Vec::new();for item in drops{let mut e=Entity::new(Arc::from("pickup"),Arc::from("Resources/pickups/_Bag_Pickup.prefab"),pos,1.);e.item=Some(item);let result=self.world.insert(e).and_then(|n|{created.push(n);self.world.expire_at(n,((now+600.)*1000.) as u64)});if let Err(e)=result{for n in created{self.world.remove(n);}return Err(e);}}
    c.hits-=1;if c.hits==0||c.items.iter().all(|i|i.amount==0){self.corpses.remove(&id);self.world.remove(id);}else{self.corpses.insert(id,c);}
@@ -273,8 +274,15 @@ impl Game{
  // Python SOLO config.py STRUCT_MELEE and sess_2.py hit_structure, game durability only.
  pub fn structure_damage_value(tool:&str,kind:&str,_grade:u8)->Option<f64>{
   let low=tool.to_ascii_lowercase();if ["hammer","building.plan","plan"].iter().any(|k|low.contains(k)){return None;}
-  let base=[("pickaxe",20.),("hatchet",10.),("axe",15.),("spear",8.),("bone.club",10.),("torch",0.)].into_iter().find(|(k,_)|low.contains(k)).map(|(_,d)|d).unwrap_or(0.3);
-  if base<=0.{return None;}Some(match kind{"sleeping_bag"=>20.,"mining_quarry"=>0.5,"buggy"|"copter"=>0.8,"turret"=>40.,"guntrap"=>25.,"piece"=>base*0.8,_=>base})
+  if low.contains("torch"){return None;}
+  let pick=low.contains("pickaxe");
+  let heavy=pick||low.contains("axe")&&!low.contains("hatchet");
+  let spear=low.contains("spear");
+  Some(match kind{
+   "mining_quarry"=>0.5,"buggy"|"copter"=>0.8,
+   "piece"|"cupboard"=>if pick{1./3.}else if heavy{0.25}else if spear{0.3}else if low.contains("hatchet")||low.contains("club"){0.125}else{0.19},
+   _=>if heavy{15.}else if spear{18.}else if low.contains("hatchet")||low.contains("club"){7.5}else{11.}
+  })
  }
  pub fn hit_structure(&mut self,p:&mut Player,id:u32,now:f64)->io::Result<bool>{
   if !p.ready||p.health<=0.||!(0..6).contains(&p.selected){return Err(err("not ready"));}
@@ -294,10 +302,10 @@ impl Game{
  let fallback=Tool{damage:10.,efficiency:0.,cooldown:0.6};let allowed=is_harvest_tool(&tool.name)||(kind=="barrel"&&matches!(tool.name.as_str(),"wooden.spear"|"iron.spear"|"torch"));let stats=self.tools.tools.get(&tool.name).unwrap_or(&fallback);
  if tool.durability==0.||stats.damage<=0.||!allowed||p.last_hit.is_some_and(|t|now<t+stats.cooldown*0.9){return Err(err("tool or cooldown"));}
  if !matches!(kind,"tree"|"ore"|"barrel")||e.health<=0.||distance(p.position,e.position)>(if kind=="ore"{5.5}else{4.25})||!self.world.visible(p.position)?.contains(&id){return Err(err("unavailable resource"));}
- let damage=e.health.min(stats.damage);let depleted=damage>=e.health;
+ let damage=e.health.min(if kind=="barrel"{melee_hp(&tool.name).unwrap_or(stats.damage)}else if kind=="ore"{match tool.name.as_str(){"pickaxe"=>5.,"stone.hatchet"=>2.,_=>stats.damage}}else{stats.damage});let depleted=damage>=e.health;
  if kind=="barrel"{let mut slots=p.slots.clone();let t=slots.get_mut(&slot).ok_or_else(||err("tool"))?;if t.durability<0.{t.durability=self.catalog.items[&t.name].durability;}if t.durability>=0.{t.durability=(t.durability-self.balance.tool_wear_per_hit).max(0.);}let depleted=self.barrel_damage(id,damage,now)?;p.slots=slots;p.last_hit=Some(now);return Ok(Outcome::Barrel{entity:id,depleted});}
- let (item,factor,bonus)=if kind=="tree"{("log",stats.efficiency*self.balance.tree_base_yield_per_damage,self.balance.tree_finish_bonus)}else{let (name,f,b)=if e.prefab.contains("metal"){("metal.ore",0.3,5)}else if e.prefab.contains("sulph")||e.prefab.contains("sulf"){("sulfur.ore",0.25,4)}else{("stone",0.6,10)};(name,f*if tool.name.to_ascii_lowercase().contains("pick"){1.}else{0.5},b)};
- let fraction=e.harvest_fraction+damage*factor;let base=(fraction+1e-6).floor();let amount=((base+if depleted{f64::from(bonus)}else{0.})*self.rate).round_ties_even().max(0.) as u32;
+ let tl=tool.name.to_ascii_lowercase();let pick=tl.contains("pick");let axe=tl.contains("axe")&&!tl.contains("hatchet")&&!pick;let (item,pool,y,bonus)=if kind=="tree"{("log",50.,if axe{5.}else{1.},0u32)}else{let (name,pl,hp0)=if e.prefab.contains("metal"){("metal.ore",30.,80.)}else if e.prefab.contains("sulph")||e.prefab.contains("sulf"){("sulfur.ore",20.,50.)}else{("stone",50.,100.)};(name,pl,if pick{pl*20./hp0}else{1.},0u32)};let mh=e.max_health.max(1.);let damage=(mh*y/pool).min(e.health);let depleted=damage>=e.health-1e-6*mh;
+ let fraction=e.harvest_fraction+pool*damage/mh;let base=(fraction+1e-6).floor();let amount=((base+if depleted{f64::from(bonus)}else{0.})*self.rate*10.0).round_ties_even().max(0.) as u32;
  // HQ ore is awarded once, on depletion of a metal vein, scaled by live rate.
  let hq_amount=if depleted&&kind=="ore"&&item=="metal.ore"{self.rate.round_ties_even().max(0.) as u32}else{0};
  let pos=e.position;
@@ -315,7 +323,7 @@ impl Game{
  }
  if depleted{if let Err(e)=self.world.retire_until(id,((now+900.)*1000.) as u64){for n in created{self.world.remove(n);}return Err(e);}}else{self.world.get_mut(id).ok_or_else(||err("resource removed"))?.health-=damage;}
  self.world.get_mut(id).ok_or_else(||err("resource removed"))?.harvest_fraction=fraction-base;p.slots=slots;p.last_hit=Some(now);Ok(Outcome::Harvest{amount:received,item:item.into(),depleted})}
- pub fn consume_item(&self,p:&mut Player,slot:u8,now:f64)->io::Result<Outcome>{let item=p.slots.get(&slot).ok_or_else(||err("empty consume slot"))?;let name=item.name.clone();let (hp,food,drink)=match name.as_str(){"medkit"=>(50.,0.,0.),"large.medkit"=>(100.,0.,0.),"bandage"=>(15.,0.,0.),"syringe"=>(30.,0.,0.),"cooked.meat"=>(0.,35.,0.),"raw.meat"|"rotten.meat"|"pumpkin"=>(0.,15.,0.),"water.bottle"=>(0.,0.,30.),_=>return Err(err("not consumable"))};if now-p.last_consume<2.||name.contains("medkit")&&now<p.medkit_until||name=="bandage"&&now<p.bandage_until{return Err(err("consume cooldown"));}if hp>0.&&name!="bandage"&&!p.learned.contains(&name){return Err(err("research before use"));}p.health=(p.health+hp).min(100.);p.hunger=(p.hunger+food).min(100.);p.thirst=(p.thirst+drink).min(100.);p.last_consume=now;if name.contains("medkit"){p.medkit_until=now+15.;}if name=="bandage"{p.bandage_until=now+10.;}let it=p.slots.get_mut(&slot).unwrap();it.amount-=1;if it.amount==0{p.slots.remove(&slot);}Ok(Outcome::Consumed(name))}
+ pub fn consume_item(&self,p:&mut Player,slot:u8,now:f64)->io::Result<Outcome>{let item=p.slots.get(&slot).ok_or_else(||err("empty consume slot"))?;let name=item.name.clone();let (hp,food,drink)=match name.as_str(){/*HEAL*/"medkit"=>(45.,0.,0.),"large.medkit"=>(100.,0.,0.),"bandage"=>(5.,0.,0.),"syringe"=>(30.,0.,0.),"cooked.meat"=>(0.,35.,0.),"raw.meat"|"rotten.meat"|"pumpkin"=>(0.,15.,0.),"water.bottle"=>(0.,0.,30.),_=>return Err(err("not consumable"))};if now-p.last_consume<2.||name.contains("medkit")&&now<p.medkit_until||name=="bandage"&&now<p.bandage_until{return Err(err("consume cooldown"));}if hp>0.&&name!="bandage"&&!p.learned.contains(&name){return Err(err("research before use"));}p.health=(p.health+hp).min(100.);p.hunger=(p.hunger+food).min(100.);p.thirst=(p.thirst+drink).min(100.);p.last_consume=now;if name.contains("medkit"){p.medkit_until=now+5./*CONS2*/;}if name=="bandage"{p.bandage_until=now+3.;}let it=p.slots.get_mut(&slot).unwrap();it.amount-=1;if it.amount==0{p.slots.remove(&slot);}Ok(Outcome::Consumed(name))}
  pub fn teleport(&self,p:&mut Player,pos:[f64;3],now:f64)->io::Result<()>{if pos.iter().any(|n|!n.is_finite())||pos[0].abs()>1536.||pos[2].abs()>1536.{return Err(err("teleport"));}p.position=pos;p.native_entries.clear();p.last_move=now;p.move_window=[0.;2];p.move_strikes.clear();p.move_grace=now+1.;p.strict_budget=crate::strict_ac::MotionBudget::new(now);p.air=None;p.last_supported=None;p.open_box=None;p.fall_start=None;p.fall_pending=0.;p.fall_until=0.;Ok(())}
  /// Authorized session-local motion; callers must enforce the verified DEV role.
  pub fn dev_motion(&self,p:&mut Player,m:&mut Move,mode:crate::admin_motion::Mode,now:f64)->io::Result<[f64;3]>{
@@ -329,7 +337,7 @@ impl Game{
  pub fn landed(&self,p:&mut Player,now:f64)->bool{let pending=std::mem::take(&mut p.fall_pending);if now>p.fall_until||p.health<=0.||pending<=0.{return false;}p.health=(p.health-pending).max(0.);true}
  /// Move the inventory of a defeated player into the original playerloot container exactly once.
  pub fn physics_floor(&self,pos:[f64;3])->Option<f64>{let h=self.terrain.height(pos[0],pos[2])?;let probe=[pos[0],pos[1]+0.1,pos[2]];Some(self.scene.physics_floor(probe).into_iter().chain(self.buildings.loot_floor_below(&self.world,&self.geometry,pos,h)).fold(h,f64::max))}
- pub fn backpack_anchor(&self,pos:[f64;3])->Option<[f64;3]>{Some([pos[0],self.physics_floor(pos)?+0.25,pos[2]])}
+ pub fn backpack_anchor(&self,pos:[f64;3])->Option<[f64;3]>{Some([pos[0],self.physics_floor(pos)?+0.0/*BAG_REST*/,pos[2]])}
  pub fn vehicle_crosses(&self,a:[f64;3],b:[f64;3],heli:bool)->bool{
   let radius=if heli{0.65}else{0.45};
   [[0.,0.,0.],[0.,0.65,0.],[radius,0.12,0.],[-radius,0.12,0.],[0.,0.12,radius],[0.,0.12,-radius]].into_iter().any(|off|{let from=std::array::from_fn(|i|a[i]+off[i]);let to=std::array::from_fn(|i|b[i]+off[i]);self.scene.physics_crosses(from,to)||self.buildings.physics_crosses(&self.world,&self.geometry,from,to)})
@@ -444,3 +452,13 @@ fn count(p:&Player)->u32{p.slots.values().filter(|i|i.name=="hq.metal.ore").map(
  #[test]fn slow_unsupported_ascent(){let mut a=AirState::new(0.,0.,0.);let mut reason=None;for i in 1..=30{reason=a.observe(i as f64*0.2,i as f64*0.2,0.2);if reason.is_some(){break;}}assert_eq!(reason,Some("unsupported ascent"));}
  #[test]fn hover_and_long_fall_distinguished(){let mut a=AirState::new(0.,10.,10.);let mut b=AirState::new(0.,100.,100.);let mut result=None;for i in 1..=60{let t=i as f64*0.1;assert_eq!(b.observe(100.-t*t,t,0.1),None);if result.is_none(){result=a.observe(10.,t,0.1);}}assert_eq!(result,Some("unsupported hover"));}
 }
+
+// ALL_DMG_TIER
+
+// C4_CUPBOARD
+
+// HARV_NODE
+
+// HARV_NODE
+
+/*MELEEHP*/fn melee_hp(t:&str)->Option<f64>{match t{"stone.hatchet"=>Some(5.),"axe"=>Some(7.),"pickaxe"=>Some(10.),_=>None}}

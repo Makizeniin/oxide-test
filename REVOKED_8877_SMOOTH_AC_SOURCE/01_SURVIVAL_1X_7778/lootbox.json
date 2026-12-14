@@ -15,76 +15,64 @@
      30
     ],
     [
-     "metal.fragment",
+     "arrow",
      5,
      15,
-     25
-    ],
-    [
-     "bandage",
-     1,
-     3,
-     20
-    ],
-    [
-     "syringe",
-     1,
-     2,
-     15
-    ],
-    [
-     "~water",
-     1,
-     5,
      18
     ],
     [
-     "pickaxe",
+     "water.bottle",
+     1,
+     2,
+     18
+    ],
+    [
+     "tarp",
+     1,
+     3,
+     18
+    ],
+    [
+     "antiradpills",
+     1,
+     3,
+     15
+    ],
+    [
+     "wooden.bow",
      1,
      1,
      10
     ],
     [
-     "axe",
+     "bone.club",
      1,
      1,
      10
     ],
     [
-     "revolver",
+     "wooden.helmet",
      1,
      1,
      6
     ],
     [
-     "leather.helmet",
+     "wood.chestplate",
      1,
      1,
-     8
+     6
     ],
     [
-     "leather.chestplate",
+     "wooden.leggings",
      1,
      1,
-     8
+     6
     ],
     [
-     "leather.leggings",
+     "wooden.sandals",
      1,
      1,
-     8
-    ],
-    [
-     "leather.boots",
-     1,
-     1,
-     8
-    ],
-    [
-     "hazmat",
-     1,
-     1,
-     2
+     6
     ]
    ]
   },
@@ -531,5 +519,5 @@
    ]
   ],
   "military": []
-}
+ }
 }

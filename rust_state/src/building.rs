@@ -26,7 +26,7 @@ impl BuildMap {
 fn default_tier()->u8{1}
 fn default_skin()->i32{-1}
 fn tier_hp(i:usize,tier:u8)->f64{hp(i)*match tier{2=>2.,3=>3.5,_=>1.}}
-fn hp(i:usize)->f64{match i{0|1|7|8|9=>250.,12=>400.,13=>800.,15=>500.,_=>200.}}
+fn hp(i:usize)->f64{match i{0|1|7|8|9=>250.,12=>400.,13=>800.,14=>400.,15=>500.,_=>200.}}
 fn dist(a:[f64;3],b:[f64;3])->f64{a.into_iter().zip(b).map(|(x,y)|(x-y).powi(2)).sum::<f64>().sqrt()}
 #[derive(Debug,Clone,PartialEq)]pub struct Placement{pub index:i64,pub pos:[f64;3],pub yaw:f64,pub target:u32,pub rot:Option<[f64;4]>}
 pub fn decode(payload:&[u8])->io::Result<Placement>{
@@ -34,9 +34,9 @@ pub fn decode(payload:&[u8])->io::Result<Placement>{
  parse(payload,false).or_else(||parse(payload,true)).ok_or_else(||bad("invalid placement packet"))
 }
 #[derive(Clone,Serialize,Deserialize)]struct Piece{#[serde(default="default_skin")]skin:i32,#[serde(default="default_tier")]tier:u8,#[serde(skip)]last_upgrade:Option<f64>,#[serde(default,skip_serializing_if="Option::is_none")]health:Option<f64>,index:usize,owner:String,pos:[f64;3],yaw:f64,#[serde(default)]rot:Option<[f64;4]>,#[serde(default)]opened:bool,#[serde(default)]lock:Option<crate::special::LockState>,#[serde(skip)]last_toggle:Option<f64>}
-#[derive(Default)]pub struct Buildings{pieces:BTreeMap<u32,Piece>,removed_floors:Vec<Piece>}
+#[derive(Default)]pub struct Buildings{pieces:BTreeMap<u32,Piece>,removed_floors:Vec<Piece>,sent:HashMap<u32,f64>}
 impl Buildings{
- fn insert(&mut self,w:&mut World,p:Piece)->io::Result<u32>{if self.pieces.len()>=10000||p.index>=NAMES.len()||!(1..=3).contains(&p.tier)||p.owner.is_empty()||p.owner.len()>64||!p.owner.bytes().all(|b|b.is_ascii_hexdigit())||p.pos.iter().any(|x|!x.is_finite()||x.abs()>2000.)||!p.yaw.is_finite(){return Err(bad("invalid piece"));}let mut e=Entity::new(Arc::from("piece"),Arc::from(prefab(p.index)),p.pos,tier_hp(p.index,p.tier));e.grade=p.tier-1;e.skin=p.skin.max(-1);e.yaw=p.yaw;e.rot=p.rot;if let Some(h)=p.health{if !h.is_finite()||h<=0.||h>e.max_health{return Err(bad("invalid saved piece health"));}e.health=h;}let id=w.insert(e)?;self.pieces.insert(id,p);Ok(id)}
+ fn insert(&mut self,w:&mut World,p:Piece)->io::Result<u32>{if self.pieces.len()>=10000||p.index>=NAMES.len()||!(1..=3).contains(&p.tier)||p.owner.is_empty()||p.owner.len()>64||!p.owner.bytes().all(|b|b.is_ascii_hexdigit())||p.pos.iter().any(|x|!x.is_finite()||x.abs()>2000.)||!p.yaw.is_finite(){return Err(bad("invalid piece"));}let mut e=Entity::new(Arc::from("piece"),Arc::from(prefab(p.index)),p.pos,tier_hp(p.index,p.tier));e.grade=p.tier-1;e.skin=p.skin.max(-1);e.yaw=p.yaw;e.rot=p.rot;if let Some(h)=p.health{if !h.is_finite()||h<=0.{return Err(bad("invalid saved piece health"));}e.health=h.min(e.max_health);}let id=w.insert(e)?;self.pieces.insert(id,p);Ok(id)}
  pub fn door(&self,id:u32)->Option<bool>{self.pieces.get(&id).filter(|p|((11..=13).contains(&p.index)||p.index==15)).map(|p|p.opened)}
  pub fn door_owner(&self,id:u32,a:&str)->bool{self.pieces.get(&id).is_some_and(|p|((11..=13).contains(&p.index)||p.index==15)&&p.owner==a)}
  pub fn door_reach(&self,id:u32,pos:[f64;3])->bool{self.pieces.get(&id).is_some_and(|p|((11..=13).contains(&p.index)||p.index==15)&&dist(p.pos,pos)<=8.)}
@@ -45,13 +45,29 @@ impl Buildings{
  pub fn lock_visual(&self,id:u32)->Option<(bool,bool)>{self.pieces.get(&id)?.lock.as_ref().map(crate::special::LockState::visual)}
  pub fn keylock(&mut self,id:u32,a:&str,slots:&mut crafting::Slots)->io::Result<bool>{let p=self.pieces.get_mut(&id).filter(|p|((11..=13).contains(&p.index)||p.index==15)).ok_or_else(||bad("not door"))?;crate::special::change_lock(&mut p.lock,Some(&p.owner),a,slots)}
  pub fn enter_code(&mut self,id:u32,a:&str,code:&str)->io::Result<()>{let p=self.pieces.get_mut(&id).ok_or_else(||bad("not door"))?;crate::special::code_lock(&mut p.lock,a,code)}
- pub fn toggle_door(&mut self,id:u32,a:&str,now:f64)->Option<bool>{if !self.door_allowed(id,a){return None;}let p=self.pieces.get_mut(&id)?;if !((11..=13).contains(&p.index)||p.index==15)||p.last_toggle.is_some_and(|t|now-t<0.35){return None;}p.last_toggle=Some(now);p.opened=!p.opened;Some(p.opened)}
+ /*DOORAUTO*/pub fn auto_close_doors(&mut self,now:f64)->Vec<u32>{let mut out=Vec::new();for (&id,p) in self.pieces.iter_mut(){if !((11..=13).contains(&p.index)||p.index==15)||!p.opened{continue;}match p.last_toggle{None=>{p.last_toggle=Some(now);}Some(t)=>{if now-t>=10.{p.opened=false;p.last_toggle=Some(now);out.push(id);}}}}out} pub fn toggle_door(&mut self,id:u32,a:&str,now:f64)->Option<bool>{if !self.door_allowed(id,a){return None;}let p=self.pieces.get_mut(&id)?;if !((11..=13).contains(&p.index)||p.index==15)||p.last_toggle.is_some_and(|t|now-t<0.35){return None;}p.last_toggle=Some(now);p.opened=!p.opened;Some(p.opened)}
  /// Python srv_3.decay_tick: 0.25% max HP/minute, 4x recovery with upkeep.
  /// Applies to migrated structural pieces. Deployable spill requires its own port.
- pub fn decay(&mut self,w:&mut World,special:&crate::special::Special)->Vec<u32>{let mut changed=Vec::new();let mut dead=Vec::new();let step=0.0025/6.;let near=|a:[f64;3],b:[f64;3],r:f64|(a[0]-b[0]).hypot(a[2]-b[2])<r;let cups:Vec<_>=special.boxes.iter().filter_map(|(&id,b)|{(b.panel=="cupboard").then(||w.get(id).map(|e|(e.position,special.cup_states.get(&id).is_some_and(|s|s.0>0)))).flatten()}).collect();let loot:Vec<_>=special.boxes.iter().filter_map(|(&id,b)|{(!b.slots.is_empty()&&!special.natural(id)).then(||w.get(id).map(|e|e.position)).flatten()}).collect();for (&id,p) in &mut self.pieces{let Some(e)=w.get_mut(id)else{continue;};let door=((11..=13).contains(&p.index)||p.index==15);if door&&(cups.iter().any(|(x,_)|near(*x,p.pos,30.))||loot.iter().any(|x|near(*x,p.pos,20.))){continue;}let old=e.health;if cups.iter().any(|(x,paid)|*paid&&near(*x,p.pos,30.)){e.health=(old+e.max_health*step*4.).min(e.max_health);}else{e.health=(old-e.max_health*step*if door{0.2}else{1.}).max(0.);}if e.health!=old{if e.health<=0.{dead.push(id);}else{p.health=Some(e.health);changed.push(id);}}}let mut points=Vec::new();for id in dead{if let Some(p)=self.pieces.remove(&id){points.push(p.pos);self.record_removed_floor(p);}w.remove(id);}if !points.is_empty(){self.collapse_unsupported(w,&points);}changed.retain(|id|w.get(*id).is_some());changed}
+ pub fn decay(&mut self,w:&mut World,special:&crate::special::Special)->Vec<u32>{let mut changed=Vec::new();let mut dead=Vec::new();let step=0.0025/6.;let near=|a:[f64;3],b:[f64;3],r:f64|(a[0]-b[0]).hypot(a[2]-b[2])<r;let cups:Vec<_>=special.boxes.iter().filter_map(|(&id,b)|{(b.panel=="cupboard").then(||w.get(id).map(|e|(e.position,special.cup_states.get(&id).is_some_and(|s|s.0>0)))).flatten()}).collect();let loot:Vec<_>=special.boxes.iter().filter_map(|(&id,b)|{(!b.slots.is_empty()&&!special.natural(id)).then(||w.get(id).map(|e|e.position)).flatten()}).collect();for (&id,p) in &mut self.pieces{let Some(e)=w.get_mut(id)else{continue;};let door=((11..=13).contains(&p.index)||p.index==15);if door&&(cups.iter().any(|(x,_)|near(*x,p.pos,30.))||loot.iter().any(|x|near(*x,p.pos,20.))){continue;}let old=e.health;if cups.iter().any(|(x,paid)|*paid&&near(*x,p.pos,30.)){e.health=(old+e.max_health*step*4.).min(e.max_health);}else{e.health=(old-e.max_health*step*if door{0.2}else{1.}).max(0.);}if e.health!=old{if e.health<=0.{dead.push(id);}else{p.health=Some(e.health);let last=self.sent.get(&id).copied().unwrap_or(old);if (last-e.health).abs()>=e.max_health*0.01{self.sent.insert(id,e.health);changed.push(id);}}}}let mut points=Vec::new();for id in dead{if let Some(p)=self.pieces.remove(&id){points.push(p.pos);self.record_removed_floor(p);}w.remove(id);}if !points.is_empty(){self.collapse_unsupported(w,&points);}changed.retain(|id|w.get(*id).is_some());changed}
  /// SOLO srv_2.collapse_unsupported: structural neighbours within 3.6 m, rooted at foundations.
  /// Remove disconnected construction within 20 m of a removed piece. Batch decay removals.
  pub fn collapse_unsupported(&mut self,w:&mut World,near:&[[f64;3]])->Vec<u32>{
+  // STAB: по умолчанию остаётся старая связность; новая стабильность — REVOKED_STAB_COLLAPSE=1.
+  use crate::stability as st;
+  if !st::Params::enabled()||!st::Params::collapse_enabled(){return self.collapse_unsupported_legacy(w,near);}
+  if near.is_empty(){return Vec::new();}
+  const RADIUS:f64=20.;
+  let params=st::Params::from_env();
+  let (ids,nodes)=self.stab_nodes(w,near,RADIUS+60.);
+  let s=st::solve(&nodes,&params);
+  let mut removed=Vec::new();
+  for ((&id,n),&v) in ids.iter().zip(nodes.iter()).zip(s.iter()){
+   if n.index>=2&&v<params.min&&near.iter().any(|&q|dist(n.pos,q)<RADIUS){removed.push(id);}
+  }
+  for &id in &removed{w.remove(id);if let Some(p)=self.pieces.remove(&id){self.record_removed_floor(p);}}
+  removed
+ }
+ fn collapse_unsupported_legacy(&mut self,w:&mut World,near:&[[f64;3]])->Vec<u32>{
   if near.is_empty(){return Vec::new();}
   const LINK:f64=3.6;const RADIUS:f64=20.;
   let cell=|p:[f64;3]|p.map(|x|(x/LINK).floor() as i32);
@@ -107,6 +123,31 @@ impl Buildings{
   }
   if retry{self.removed_floors=removed;}dead
  }
+ /// STAB: конструкции в радиусе `radius` (по горизонтали) от любой из точек — узлы для решателя.
+ fn stab_nodes(&self,w:&World,centers:&[[f64;3]],radius:f64)->(Vec<u32>,Vec<crate::stability::Node>){
+  let mut ids=Vec::new();let mut nodes=Vec::new();
+  for (&id,p) in &self.pieces{
+   if p.index>=14||w.get(id).is_none(){continue;}
+   if centers.iter().any(|c|(p.pos[0]-c[0]).hypot(p.pos[2]-c[2])<=radius){ids.push(id);nodes.push(crate::stability::Node{index:p.index,pos:p.pos});}
+  }
+  (ids,nodes)
+ }
+ /// STAB: серверная проверка опоры при установке (фундаменты — корни, их проверяет Game::stab_ground_ok).
+ pub fn stability_check(&self,w:&World,index:usize,pos:[f64;3])->io::Result<()>{
+  use crate::stability as st;
+  if !st::Params::enabled()||index<2||index>9{return Ok(());}
+  let params=st::Params::from_env();
+  let (_,mut nodes)=self.stab_nodes(w,&[pos],80.);
+  let near=nodes.iter().any(|n|(n.pos[0]-pos[0]).hypot(n.pos[2]-pos[2])<6.);
+  let mut nb:Vec<(f64,usize,f64)>=nodes.iter().map(|n|((n.pos[0]-pos[0]).hypot(n.pos[2]-pos[2]),n.index,n.pos[1]-pos[1])).collect();
+  nb.sort_by(|a,b|a.0.total_cmp(&b.0));nb.truncate(4);
+  nodes.push(st::Node{index,pos});
+  let s=st::solve(&nodes,&params);
+  let me=s[nodes.len()-1];
+  if me>=params.min{eprintln!("STAB OK index={index} stability={me:.2}");return Ok(());}
+  eprintln!("STAB REJECT index={index} pos=[{:.2},{:.2},{:.2}] nearest(h,idx,dy)={:?}",pos[0],pos[1],pos[2],nb);
+  Err(bad(if near{"Нестабильно: слишком большой навес. Добавьте стены или опору ближе"}else{"Нестабильно: нужна опора (фундамент или стена) рядом"}))
+ }
  pub fn damage_piece(&mut self,w:&mut World,id:u32,damage:f64)->io::Result<bool>{
   if !damage.is_finite()||damage<=0.{return Err(bad("invalid damage"));}let p=self.pieces.get_mut(&id).ok_or_else(||bad("unknown piece"))?;let e=w.get_mut(id).ok_or_else(||bad("unknown entity"))?;
   if damage<e.health{e.health-=damage;p.health=Some(e.health);return Ok(false);}let pos=p.pos;let structural=p.index<14;w.remove(id);if let Some(p)=self.pieces.remove(&id){self.record_removed_floor(p);}if structural{self.collapse_unsupported(w,&[pos]);}Ok(true)
@@ -155,6 +196,16 @@ impl Game{
   let it=p.slots.get_mut(&slot).unwrap();it.amount-=1;if it.amount==0{p.slots.remove(&slot);}Ok(id)
  }
  pub fn dev_upgrade(&mut self,pos:[f64;3],target:Option<u32>)->io::Result<u32>{let id=self.buildings.pieces.iter().filter(|(id,q)|target.is_none_or(|n|n==**id)&&q.index<7&&dist(q.pos,pos)<10.).min_by(|(_,a),(_,b)|dist(a.pos,pos).total_cmp(&dist(b.pos,pos))).map(|(&id,_)|id).ok_or_else(||bad("no upgradeable piece nearby"))?;let q=self.buildings.pieces.get_mut(&id).unwrap();if q.tier>=3{return Err(bad("maximum tier"));}let e=self.world.get_mut(id).ok_or_else(||bad("missing piece"))?;q.tier+=1;e.grade=q.tier-1;e.max_health=tier_hp(q.index,q.tier);e.health=e.max_health;q.health=Some(e.health);Ok(id)}
+ /// STAB: фундамент — корень стабильности, значит не может висеть над землёй.
+ fn stab_ground_ok(&self,pos:[f64;3])->bool{
+  if !crate::stability::Params::enabled(){return true;}
+  let mut low=f64::INFINITY;
+  for (dx,dz) in [(0.,0.),(1.4,1.4),(1.4,-1.4),(-1.4,1.4),(-1.4,-1.4)]{
+   match self.terrain.height(pos[0]+dx,pos[2]+dz){Some(h)=>low=low.min(h),None=>return true}
+  }
+  if pos[1]<=low+4.5{return true;}
+  self.scene.floor_below(pos).is_some_and(|f|f.is_finite()&&pos[1]-f<=1.5&&pos[1]-f>=-1.5)
+ }
  pub fn place_building(&mut self,p:&mut Player,owner:&str,req:Placement)->io::Result<u32>{self.place_building_with_skins(p,owner,req,true)}
  pub fn place_building_with_skins(&mut self,p:&mut Player,owner:&str,mut req:Placement,allow_skin:bool)->io::Result<u32>{
   if p.health<=0.{return Err(bad("player dead"));}if dist(p.position,req.pos)>12.{req.pos=p.position;}
@@ -177,6 +228,7 @@ impl Game{
   let nearby=self.world.nearby_pieces(req.pos)?;
   if nearby.iter().any(|id|self.buildings.pieces.get(id).is_some_and(|x|x.index==i&&dist(x.pos,req.pos)<0.3)){return Err(bad("duplicate piece"));}
   
+  if i<2{if !self.stab_ground_ok(req.pos){return Err(bad("Фундамент должен стоять на земле"));}}else if i<10{self.buildings.stability_check(&self.world,i,req.pos)?;}
   let mut slots=p.slots.clone();crafting::consume(&mut slots,&BTreeMap::from([("log".into(),COST[i])])).map_err(|_|bad("not enough wood"))?;
   let id=self.buildings.insert(&mut self.world,Piece{skin:-1,tier:1,last_upgrade:None,health:None,index:i,owner:owner.into(),pos:req.pos,yaw:req.yaw,rot:None,opened:false,lock:None,last_toggle:None})?;p.slots=slots;Ok(id)
  }

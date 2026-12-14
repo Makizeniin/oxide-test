@@ -13,11 +13,12 @@ fn int(n:impl Into<i64>)->V{V::I(n.into())}
 #[derive(Deserialize)]struct Resources{prefabs:BTreeMap<String,Prefab>}
 /// Targeted vehicle RPCs are only sent to the controlling connection.
 pub struct SeatTransition{pub owner:Vec<Vec<u8>>,pub observer:Vec<Vec<u8>>}
-pub struct NetworkWire{protocol:Protocol,resources:Resources}
+pub struct NetworkWire{protocol:Protocol,resources:Resources,lucky:Vec<Vec<u8>>}
 fn read<T:serde::de::DeserializeOwned>(p:&Path)->io::Result<T>{serde_json::from_reader(std::io::BufReader::new(std::fs::File::open(p)?)).map_err(io::Error::other)}
 impl NetworkWire{
- pub fn open(dir:&Path)->io::Result<Self>{Ok(Self{protocol:read(&dir.join("protocol_manifest.json"))?,resources:{let mut r:Resources=read(&dir.join("resource_world.json"))?;let extra:Resources=read(&dir.join("entity_manifest.json"))?;for(k,v)in extra.prefabs{r.prefabs.entry(k).or_insert(v);}r}})}
+ pub fn open(dir:&Path)->io::Result<Self>{Ok(Self{protocol:read(&dir.join("protocol_manifest.json"))?,resources:{let mut r:Resources=read(&dir.join("resource_world.json"))?;let extra:Resources=read(&dir.join("entity_manifest.json"))?;for(k,v)in extra.prefabs{r.prefabs.entry(k).or_insert(v);}r},lucky:lucky_objects(dir)})}
  pub fn scene(&self)->&str{&self.protocol.scene}
+ pub fn lucky_spawns(&self)->&[Vec<u8>]{&self.lucky}
  pub fn rpc(&self,id:u32,key:&str,args:&[V])->io::Result<Vec<u8>>{
   let spec=self.protocol.remote_calls.get(key).ok_or_else(||io::Error::other("unknown RPC"))?;
   if id==0||spec.kind=="Command"||spec.fields.len()!=args.len(){return Err(io::Error::other("invalid RPC"));}
@@ -62,7 +63,8 @@ impl NetworkWire{
  /// PlayerManager's display name follows the safe-zone SyncVar (bit 9).
  pub fn display_name_delta(&self,id:u32,name:&str)->io::Result<Vec<u8>>{if name.len()>128{return Err(io::Error::other("name too long"));}let i=self.protocol.components.iter().find(|c|c.class=="PlayerManager").ok_or_else(||io::Error::other("missing player manager"))?.index;self.sync_delta(id,i,1<<10,&wire::string(Some(name)).map_err(invalid)?)}
  pub fn safe_zone(&self,id:u32,safe:bool)->io::Result<Vec<u8>>{let i=self.protocol.components.iter().find(|c|c.class=="PlayerManager").ok_or_else(||io::Error::other("missing player manager"))?.index;self.sync_delta(id,i,1<<9,&[u8::from(safe)])}
- pub fn protection(&self,p:&Player)->io::Result<Vec<u8>>{let (armor,rad)=crate::pvp::protection(p);self.rpc(p.id,"Oxide.PlayerEquipment$$RpcUpdateProtection",&[int(armor),V::Float(rad),V::Float(0.)])}
+ pub fn protection(&self,p:&Player)->io::Result<Vec<u8>>{/*COLDAPK*/let armor=crate::pvp::protection(p).0;let mut cold=0f32;let mut rad=0f32;for s in 30u8..34{if let Some(i)=p.slots.get(&s){cold+=match i.name.as_str(){"wooden.helmet"|"metal.helmet"|"wooden.sandals"|"metal.boots"=>0.1,"leather.boots"|"metal.chestplate"|"metal.leggings"=>0.2,"bone.helmet"|"wooden.leggings"=>0.3,"wood.chestplate"|"bone.chestplate"=>0.4,"leather.helmet"|"leather.leggings"|"santa.hat"|"pumpkin.head"|"witch.hat"|"elf.hat"=>0.5,"leather.chestplate"|"hazmat"=>0.8,_=>0.};if i.name=="hazmat"{rad=0.5;}}}self.rpc(p.id,"Oxide.PlayerEquipment$$RpcUpdateProtection",&[int(armor),V::Float(rad),V::Float(cold)])}
+ pub fn crafter_boost(&self,id:u32,v:f32)->io::Result<Vec<u8>>{let i=self.protocol.components.iter().find(|c|c.class=="PlayerCrafter").ok_or_else(||io::Error::other("missing crafter"))?.index;self.sync_delta(id,i,1,&v.to_le_bytes())}
  pub fn metabolism(&self,p:&Player,level:f32,poison:f32)->io::Result<Vec<u8>>{self.rpc(p.id,"Oxide.PlayerVitals$$RpcSetMetabolism",&[V::Float(20.),V::Float(level),V::Float(poison)])}
  pub fn vitals(&self,p:&Player)->io::Result<Vec<u8>>{self.rpc(p.id,"Oxide.PlayerVitals$$RpcSetStats",&[V::Float(p.health),V::Float(p.hunger),V::Float(p.thirst)])}
  fn raw_rpc(&self,id:u32,component:u8,hash:u16,payload:&[u8])->io::Result<Vec<u8>>{let mut b=wire::varuint(id.into());b.push(component);b.extend(hash.to_le_bytes());b.extend(wire::blob(Some(payload)).map_err(invalid)?);Ok(wire::message("Mirror.RpcMessage",&b))}
@@ -76,6 +78,10 @@ impl NetworkWire{
   let c=self.protocol.components.iter().find(|c|c.class=="PlayerDeathHandler").ok_or_else(||io::Error::other("missing respawn component"))?;
   self.raw_rpc(id,c.index,spec.hash,&payload)
  }
+ pub fn lucky_next(&self,id:u32,comp:u8,secs:f32)->io::Result<Vec<u8>>{self.raw_rpc(id,comp,15634,&secs.to_le_bytes())}
+ pub fn lucky_lock(&self,id:u32,comp:u8,locked:bool,n:i64)->io::Result<Vec<u8>>{let mut p=vec![u8::from(locked)];p.extend(wire::varint(n));self.raw_rpc(id,comp,11741,&p)}
+ pub fn lucky_angle(&self,id:u32,a:f32)->io::Result<Vec<u8>>{self.sync_delta(id,0,1,&a.to_le_bytes())}
+ pub fn lucky_win(&self,id:u32,comp:u8)->io::Result<Vec<u8>>{self.raw_rpc(id,comp,32300,&[])}
  pub fn door_state(&self,e:&Entity,opened:bool)->io::Result<Vec<u8>>{let i=self.real_piece_component(e,"Door")?;self.raw_rpc(e.id,i,10908,&[u8::from(opened)])}
  fn component(&self,e:&Entity,name:&str)->io::Result<u8>{self.resources.prefabs.get(e.prefab.as_ref()).and_then(|p|p.components.iter().position(|c|c.rsplit('.').next()==Some(name))).and_then(|i|u8::try_from(i).ok()).ok_or_else(||io::Error::other("missing prefab component"))}
  // SOLO config.HIDDEN_PIECE_SHIFT: these prefabs have a hidden BuildingPiece
@@ -97,6 +103,10 @@ impl NetworkWire{
  pub fn backpack_name(&self,e:&Entity)->io::Result<Vec<u8>>{if e.kind.as_ref()!="player_backpack"{return Err(io::Error::other("not backpack"));}let i=self.component(e,"NetworkName")?;let data=wire::string(Some(e.display_name.as_deref().unwrap_or("Backpack"))).map_err(invalid)?;let mut state=wire::varuint(1u64<<i);state.push(u8::try_from(data.len()).map_err(io::Error::other)?);state.extend(data);let mut b=wire::varuint(e.id.into());b.extend(wire::blob(Some(&state)).map_err(invalid)?);Ok(wire::message("Mirror.EntityStateMessage",&b))}
  pub fn loot_slot(&self,id:u32,b:&crate::special::BoxState,i:u8)->io::Result<Vec<u8>>{let args=match b.slots.get(&i){Some(it)=>[text(&it.name),int(it.amount),V::Float(it.durability),int(it.ammo),int(it.skin),int(i)],None=>[text("null"),int(0),V::Float(-1.),int(-1),int(-1),int(i)]};self.rpc(id,"Oxide.PlayerLoot$$TargetUpdateItemHolder",&args)}
  pub fn team_data(&self,id:u32,team:Option<&crate::teams::Team>)->io::Result<Vec<u8>>{let mut p=vec![u8::from(team.is_some())];let (name,leader)=team.map(|t|(t.name.as_str(),t.leader.as_str())).unwrap_or(("",""));p.extend(wire::string(Some(name)).map_err(invalid)?);p.extend(wire::string(Some(leader)).map_err(invalid)?);if let Some(t)=team{let ordered=t.ordered();p.extend(wire::varuint(ordered.len() as u64+1));for a in &ordered{p.extend(wire::string(Some(a)).map_err(invalid)?);}p.extend(wire::varuint(ordered.len() as u64+1));for a in &ordered{p.extend(wire::string(Some(t.members.get(*a).map(String::as_str).unwrap_or(a))).map_err(invalid)?);}p.extend(wire::varuint(ordered.len() as u64+1));for _ in ordered{p.extend(crate::gameplay::DEFAULT_LEVEL.to_le_bytes());}}else{p.extend([0,0,0]);}self.raw_rpc(id,17,38425,&p)}
+ /*TURRET1*/pub fn comp_rpc_both(&self,e:&Entity,comp:&str,sig:&str,payload:&[u8])->io::Result<Vec<Vec<u8>>>{let h=wire::stable_hash(sig) as u16;let mut idx=vec![self.component(e,comp)?];if let Ok(r)=self.real_piece_component(e,comp){if !idx.contains(&r){idx.push(r);}}idx.into_iter().map(|i|self.raw_rpc(e.id,i,h,payload)).collect()}
+ /*FIRE5*/pub fn comp_rpc_all(&self,e:&Entity,sig:&str,payload:&[u8])->io::Result<Vec<Vec<u8>>>{let h=wire::stable_hash(sig) as u16;let n=self.resources.prefabs.get(e.prefab.as_ref()).map_or(6,|p|p.components.len()+2);(0..n).map(|i|self.raw_rpc(e.id,i as u8,h,payload)).collect()}
+ /*LAMP1*/pub fn lamp_state(&self,e:&Entity,on:bool)->io::Result<Vec<u8>>{self.sync_delta(e.id,self.component(e,"Lamp")?,1,&[u8::from(on)])}
+ pub fn snow_status(&self,e:&Entity,status:i64)->io::Result<Vec<u8>>{self.sync_delta(e.id,self.component(e,"SnowMachine")?,1,&wire::varint(status))}
  pub fn fireworks_anim(&self,e:&Entity)->io::Result<Vec<u8>>{self.raw_rpc(e.id,self.component(e,"Fireworks")?,wire::stable_hash("System.Void Oxide.Fireworks::RpcStartFireworks()") as u16,&[])}
  pub fn vending_state(&self,e:&Entity,active:bool)->io::Result<Vec<u8>>{self.sync_delta(e.id,self.component(e,"VendingMachine")?,1,&[u8::from(active)])}
  /// Full Mirror SyncData snapshot: position and uncompressed Euler rotation.
@@ -181,6 +191,9 @@ fn piece_component(e:&Entity,p:&Prefab)->Option<usize>{
  p.components.iter().position(|c|c.rsplit('.').next()==Some("BuildingPiece")).or_else(||p.components.iter().any(|c|c=="PieceVitals").then_some(1))
 }
 fn spawn(id:u32,scene:u64,asset:u32,pos:[f64;3],rot:[f64;4],scale:f64,state:&[u8])->io::Result<Vec<u8>>{let mut b=wire::varuint(id.into());b.extend([0,0]);b.extend(wire::varuint(scene));b.extend(wire::varuint(asset.into()));for x in pos.into_iter().chain(rot).chain([scale;3]){if !x.is_finite(){return Err(io::Error::other("invalid transform"));}b.extend((x as f32).to_le_bytes());}b.extend(wire::blob(Some(state)).map_err(invalid)?);Ok(wire::message("Mirror.SpawnMessage",&b))}
+#[derive(Deserialize)]struct LuckyItem{#[serde(rename="sceneId")]scene_id:Option<u64>,local_pos:Option<[f64;3]>,local_rot:Option<[f64;4]>,local_scale:Option<[f64;3]>}
+/// Lucky wheel and terminals: scene objects, spawned by sceneId.
+fn lucky_objects(dir:&Path)->Vec<Vec<u8>>{let items:Vec<LuckyItem>=match read(&dir.join("lucky_wheel_scene.json")){Ok(v)=>v,Err(_)=>return Vec::new()};items.iter().enumerate().filter_map(|(i,it)|{let sid=it.scene_id?;let p=it.local_pos?;let r=it.local_rot?;let s=it.local_scale.map(|v|v[0]).unwrap_or(1.);spawn(1000001+i as u32,sid,0,p,r,s,&[]).ok()}).collect()}
 pub fn scene_object()->io::Result<Vec<u8>>{spawn(1000000,14923768562166865302,0,[0.;3],[0.,0.,0.,1.],1.,&[])}
 pub fn remove(id:u32,dead:bool)->Vec<u8>{wire::message(if dead{"Mirror.ObjectDestroyMessage"}else{"Mirror.ObjectHideMessage"},&wire::varuint(id.into()))}
 pub fn craft_change(id:u32,op:u8,index:u32,job:Option<&Job>)->io::Result<Vec<u8>>{if op>4||matches!(op,0..=2)!=job.is_some(){return Err(io::Error::other("craft operation"));}let mut c=1u64.to_le_bytes().to_vec();c.extend(1u32.to_le_bytes());c.push(op);if matches!(op,1..=3){c.extend(index.to_le_bytes());}if let Some(j)=job{c.extend(j.wire().map_err(invalid)?);}c.extend(wire::varuint(0));let mut state=wire::varuint(1<<7);state.push(u8::try_from(c.len()).map_err(io::Error::other)?);state.extend(c);let mut b=wire::varuint(id.into());b.extend(wire::blob(Some(&state)).map_err(invalid)?);Ok(wire::message("Mirror.EntityStateMessage",&b))}
